@@ -1,42 +1,46 @@
 package app.evenstar.launcher.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import app.evenstar.launcher.R
 import app.evenstar.launcher.ui.theme.EvenstarDimens
+import app.evenstar.launcher.ui.theme.EvenstarIcons
+import app.evenstar.launcher.ui.theme.contrastColor
 import java.time.LocalTime
 
 @Composable
-fun HomeScreen(state: HomeUiState, modifier: Modifier = Modifier) {
-    // Couleur opposée au texte : Android ne donne qu'une teinte moyenne du fond d'écran,
-    // le voile et l'ombre gardent l'heure lisible sur une zone du fond qui contredit cette moyenne.
-    val contrast = if (MaterialTheme.colorScheme.onBackground.luminance() >
-        0.5f
-    ) {
-        Color.Black
-    } else {
-        Color.White
-    }
-    BoxWithConstraints(modifier.fillMaxSize()) {
+fun HomeScreen(state: HomeUiState, onOpenDrawer: () -> Unit, modifier: Modifier = Modifier) {
+    val contrast = contrastColor()
+    BoxWithConstraints(modifier.fillMaxSize().swipeUp(onOpenDrawer)) {
         val compact = maxHeight < EvenstarDimens.CompactHeight
         Box(
             Modifier
@@ -60,6 +64,33 @@ fun HomeScreen(state: HomeUiState, modifier: Modifier = Modifier) {
                 end = EvenstarDimens.ScreenHorizontal,
                 top = if (compact) EvenstarDimens.ScreenTopCompact else EvenstarDimens.ScreenTop
             )
+        )
+        AllAppsButton(
+            onOpenDrawer,
+            Modifier.align(Alignment.BottomCenter).safeDrawingPadding()
+        )
+    }
+}
+
+private fun Modifier.swipeUp(onSwipe: () -> Unit) = pointerInput(onSwipe) {
+    var drag = 0f
+    detectVerticalDragGestures(
+        onDragStart = { drag = 0f },
+        onDragEnd = { if (drag < -EvenstarDimens.DrawerSwipeThreshold.toPx()) onSwipe() }
+    ) { _, delta -> drag += delta }
+}
+
+@Composable
+private fun AllAppsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    TextButton(onClick = onClick, modifier = modifier.heightIn(min = EvenstarDimens.TouchTarget)) {
+        Icon(EvenstarIcons.ChevronUp, null, Modifier.size(EvenstarDimens.AllAppsIcon), tint = muted)
+        Spacer(Modifier.width(EvenstarDimens.AllAppsGap))
+        Text(
+            stringResource(R.string.all_apps),
+            color = muted,
+            fontSize = EvenstarDimens.AllAppsSize,
+            fontWeight = FontWeight.Normal
         )
     }
 }
