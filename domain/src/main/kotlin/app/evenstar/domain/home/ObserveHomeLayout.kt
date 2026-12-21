@@ -6,10 +6,9 @@ import app.evenstar.domain.common.EvenstarRules
 import app.evenstar.domain.favorites.FavoriteStore
 import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
 import app.evenstar.domain.usage.LaunchEventStore
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 
 class ObserveHomeLayout(
     private val catalog: AppCatalog,
@@ -22,13 +21,14 @@ class ObserveHomeLayout(
 
     // ponytail: fenêtre d'usage fixée à l'abonnement ; elle glisse au prochain retour sur l'accueil.
     operator fun invoke(heightDp: Flow<Float>, fontScale: Flow<Float>): Flow<HomeLayout> = combine(
-        catalog.apps,
+        // Apps par défaut relues quand les apps installées changent (nouveau navigateur…).
+        // ponytail: 4 appels PackageManager sur le fil de l'appelant, rapides et sans disque.
+        catalog.apps.map { it to defaultDock.packages() },
         favorites.favorites(DEFAULT_PROFILE_ID),
         events.scoresSince(clock.now() - EvenstarRules.USAGE_WINDOW),
         heightDp,
         fontScale
-    ) { installed, favs, scores, height, scale ->
-        // Apps par défaut relues à chaque changement : l'utilisateur a pu changer de navigateur.
-        compute(HomeInput(installed, favs, scores, height, scale, defaultDock.packages()))
-    }.flowOn(Dispatchers.Default)
+    ) { (installed, dock), favs, scores, height, scale ->
+        compute(HomeInput(installed, favs, scores, height, scale, dock))
+    }
 }

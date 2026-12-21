@@ -10,6 +10,8 @@ import androidx.compose.ui.test.swipeUp
 import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.UserProfileKind
+import app.evenstar.domain.home.DockApp
+import app.evenstar.domain.home.DockRole
 import app.evenstar.domain.home.SizedFavorite
 import app.evenstar.launcher.ui.theme.EvenstarTheme
 import java.time.LocalTime
@@ -28,6 +30,9 @@ class HomeScreenTest {
     private val clicked = mutableListOf<AppKey>()
     private val removed = mutableListOf<AppKey>()
     private var managed = 0
+    private val docked = mutableListOf<AppKey>()
+    private val frequent = mutableListOf<AppKey>()
+    private val promoted = mutableListOf<AppKey>()
 
     private fun app(label: String) =
         InstalledApp(AppKey("pkg.$label", "Main", UserProfileKind.PERSONAL), label)
@@ -38,7 +43,10 @@ class HomeScreenTest {
         onManageFavorites = { managed++ },
         onDoneEditing = {},
         onRemoveFavorite = { removed += it },
-        onFavoritesArea = { _, _ -> }
+        onFavoritesArea = { _, _ -> },
+        onDockClick = { docked += it },
+        onFrequentClick = { frequent += it },
+        onAddFavorite = { promoted += it }
     )
 
     private fun show(state: HomeUiState = HomeUiState(LocalTime.NOON), editing: Boolean = false) =
@@ -109,5 +117,26 @@ class HomeScreenTest {
         show()
 
         compose.onNodeWithText("Touche l'étoile", substring = true).assertExists()
+    }
+
+    @Test
+    fun `dock and frequent apps report their key`() {
+        val phone = app("Téléphone")
+        val notes = app("Notes")
+        show(
+            HomeUiState(
+                LocalTime.NOON,
+                frequent = listOf(notes),
+                dock = listOf(DockApp(DockRole.PHONE, phone))
+            )
+        )
+
+        compose.onNodeWithContentDescription("Téléphone").performClick()
+        compose.onNodeWithText("Notes").performClick()
+        compose.onNodeWithContentDescription("Ajouter Notes aux favoris").performClick()
+
+        assertEquals(listOf(phone.key), docked)
+        assertEquals(listOf(notes.key), frequent)
+        assertEquals(listOf(notes.key), promoted)
     }
 }

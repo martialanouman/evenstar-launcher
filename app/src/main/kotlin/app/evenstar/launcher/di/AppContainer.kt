@@ -20,6 +20,7 @@ import app.evenstar.launcher.adapter.persistence.room.EvenstarDatabase
 import app.evenstar.launcher.adapter.persistence.room.RoomFavoriteStore
 import app.evenstar.launcher.adapter.persistence.room.RoomLaunchEventStore
 import app.evenstar.launcher.adapter.safety.SharedPrefsCrashLog
+import app.evenstar.launcher.adapter.system.DefaultDockResolver
 import app.evenstar.launcher.adapter.system.LauncherAppsCatalog
 import app.evenstar.launcher.adapter.system.LauncherAppsLauncher
 import app.evenstar.launcher.adapter.system.SystemClock
@@ -46,7 +47,8 @@ class AppContainer(context: Context) {
 
     // Portée de l'app : un retrait en attente aboutit même si l'écran disparaît.
     val removeFavorite = RemoveFavorite(favorites, appScope)
-    val observeHomeLayout = ObserveHomeLayout(appCatalog, favorites, launchEvents, clock)
+    val observeHomeLayout =
+        ObserveHomeLayout(appCatalog, favorites, launchEvents, clock, DefaultDockResolver(context))
     private val cleanUpUninstalledApp =
         CleanUpUninstalledApp(PackageCleaner(launchEvents::deleteFor), favorites)
     val buildDrawerSections = BuildDrawerSections()

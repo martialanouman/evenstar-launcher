@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
                     container.observeHomeLayout,
                     container.appCatalog,
                     container.launchApp,
+                    container.addFavorite,
                     container.removeFavorite
                 )
             }
@@ -149,6 +150,9 @@ class MainActivity : ComponentActivity() {
             onDoneEditing = homeViewModel::onCloseOverlay,
             onRemoveFavorite = homeViewModel::onRemoveFavorite,
             onFavoritesArea = homeViewModel::onFavoritesArea,
+            onDockClick = homeViewModel::onDockClick,
+            onFrequentClick = homeViewModel::onFrequentClick,
+            onAddFavorite = homeViewModel::onAddFavorite,
             onSimulateCrash = if (BuildConfig.DEBUG) ::simulateCrash else null
         )
     }
