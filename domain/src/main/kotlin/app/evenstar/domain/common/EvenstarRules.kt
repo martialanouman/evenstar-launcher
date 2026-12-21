@@ -33,4 +33,12 @@ object EvenstarRules {
     const val CRASH_LOOP_COUNT = 2
     val CRASH_LOOP_WINDOW: Duration = Duration.ofSeconds(60)
     val LIVING_WALLPAPER_TICK: Duration = Duration.ofMinutes(15)
+
+    /** Tailles du texte proposées : petit, moyen, grand (prototype). */
+    val TEXT_SCALES = listOf(0.92f, 1f, 1.1f)
+
+    // Fond « Vivant » : nuit bleue, aube mauve, midi ambre, soir rose, une teinte toutes les 6 h.
+    val LIVING_TINT_HUES = listOf(235f, 290f, 35f, 330f)
+    const val LIVING_TINT_KEYFRAME_HOURS = 6
+    const val LIVING_TINT_STEP_MINUTES = 15
 }
