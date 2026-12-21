@@ -2,6 +2,7 @@
     <string name="app_name">Evenstar</string>
     <string name="all_apps">Toutes les apps</string>
     <string name="back_to_home">Retour à l\'accueil</string>
+    <string name="recents">RÉCENTS</string>
     <string name="go_to_letter">Aller à la lettre %1$s</string>
     <string name="safe_mode_title">Evenstar a planté deux fois de suite</string>
     <string name="safe_mode_body">Mode secours : seul le tiroir d\'apps reste disponible.</string>

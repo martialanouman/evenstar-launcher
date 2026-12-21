@@ -66,7 +66,12 @@ class ScreenshotTest {
     @Test
     @Config(qualifiers = "w390dp-h844dp$DEVICE")
     fun drawer() = capture("drawer_390x844") {
-        DrawerScreen(sampleDrawer, onAppClick = {}, onClose = {})
+        val withRecents = sampleDrawer.copy(
+            recents = sampleDrawer.sections.flatMap {
+                it.apps
+            }.take(2)
+        )
+        DrawerScreen(withRecents, onAppClick = {}, onClose = {})
     }
 
     @Test

@@ -34,7 +34,9 @@ class MainActivity : ComponentActivity() {
     private val container get() = (application as EvenstarApplication).container
 
     private val homeViewModel: HomeViewModel by viewModels {
-        viewModelFactory { initializer { HomeViewModel(container.clock) } }
+        viewModelFactory {
+            initializer { HomeViewModel(container.clock, container.purgeOldLaunchEvents) }
+        }
     }
 
     private val drawerViewModel: DrawerViewModel by viewModels {
@@ -42,7 +44,8 @@ class MainActivity : ComponentActivity() {
             initializer {
                 DrawerViewModel(
                     container.appCatalog,
-                    container.appLauncher,
+                    container.launchEvents,
+                    container.launchApp,
                     container.buildDrawerSections
                 )
             }
@@ -107,6 +110,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        homeViewModel.onResume()
     }
 
     // Appui sur la touche Accueil alors que l'accueil est déjà affiché : on referme la surcouche.

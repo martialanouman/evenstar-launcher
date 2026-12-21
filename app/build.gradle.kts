@@ -3,9 +3,13 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.roborazzi)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room3)
 }
 
 kotlin { jvmToolchain(21) }
+
+room3 { schemaDirectory("$projectDir/schemas") }
 
 // Une seule clé pour tous les APK (spec §12). Sans variables d'environnement : clé debug locale.
 val keystorePath: String? = System.getenv("SIGNING_KEYSTORE_PATH")
@@ -55,6 +59,8 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.room3.runtime)
+    ksp(libs.room3.compiler)
     debugImplementation(libs.compose.ui.test.manifest)
 
     testImplementation(testFixtures(project(":domain")))
