@@ -12,7 +12,7 @@
 
 ## Contraintes globales
 
-- `minSdk 31`, `compileSdk 37`, `targetSdk 37`, JDK 17.
+- `minSdk 35`, `compileSdk 37`, `targetSdk 37`, JDK 21.
 - Pas de permission `INTERNET`. Pas de bibliothèque tierce à l'exécution. Pas de Hilt/Koin, Navigation Compose, WorkManager.
 - `:domain` n'importe jamais `android.*`, `androidx.*`, Room ni Compose. Seule dépendance : `kotlinx-coroutines-core`.
 - Toute constante chiffrée vient de `EvenstarRules` (spec §5.2). Aucun nombre magique ailleurs.
@@ -106,7 +106,7 @@ Les PR 2 à 22 dépendent du PR 1. Ensuite, l'ordre est celui du tableau ; les d
 
 **Fichiers :**
 - Créer : `settings.gradle.kts`, `build.gradle.kts`, `gradle/libs.versions.toml`, `gradle.properties`, wrapper Gradle 9.6
-- Créer : `domain/build.gradle.kts` (`kotlin("jvm")`, `java-test-fixtures`, `jvmToolchain(17)`)
+- Créer : `domain/build.gradle.kts` (`kotlin("jvm")`, `java-test-fixtures`, `jvmToolchain(21)`)
 - Créer : `app/build.gradle.kts` (`com.android.application`, `kotlin-compose`, `ksp`, `kotlinx-serialization`, ktlint, Roborazzi)
 - Créer : `.editorconfig`, `.gitignore`, `README.md` (comment compiler, installer, signer)
 
@@ -154,7 +154,7 @@ Les PR 2 à 22 dépendent du PR 1. Ensuite, l'ordre est celui du tableau ; les d
 ### Tâche 1.3 : CI, captures et signature unique
 
 **Fichiers :**
-- Créer : `.github/workflows/ci.yml` (déclencheurs `push`, `pull_request`, tags `v*` ; JDK 17 ; cache Gradle ; étapes `ktlintCheck lint :domain:test :app:testDebugUnitTest :app:verifyRoborazziDebug :app:assembleDebug` ; artefact `app-debug.apk`)
+- Créer : `.github/workflows/ci.yml` (déclencheurs `push`, `pull_request`, tags `v*` ; JDK 21 ; cache Gradle ; étapes `ktlintCheck lint :domain:test :app:testDebugUnitTest :app:verifyRoborazziDebug :app:assembleDebug` ; artefact `app-debug.apk`)
 - Modifier : `app/build.gradle.kts` : `signingConfigs.create("evenstar")` lue depuis les variables d'environnement `SIGNING_KEYSTORE_PATH`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD` ; appliquée à `debug` **et** `release` quand elles existent, sinon clé debug locale
 - Créer : `app/src/test/.../home/HomeScreenshotTest.kt` (Roborazzi, 3 tailles : 360×640, 390×844, 600×1000 dp, et `fontScale = 2f`)
 - Modifier : `README.md` : générer la clé (`keytool -genkeypair -v -keystore evenstar.jks -alias evenstar -keyalg RSA -keysize 4096 -validity 36500`), l'encoder en base64 dans le secret `SIGNING_KEYSTORE_B64`, la garder hors de GitHub
