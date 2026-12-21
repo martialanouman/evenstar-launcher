@@ -14,7 +14,8 @@ class MainActivityWindowTest {
 
     @Test
     fun `app draws behind system bars`() = assertTrue(
-        window.attributes.flags and WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS != 0
+        window.attributes.flags and WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS !=
+            0
     )
 
     @Test
