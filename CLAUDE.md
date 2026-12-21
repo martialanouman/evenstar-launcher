@@ -37,7 +37,7 @@ Ordre dans un PR : domaine → contrats → adaptateurs → ViewModel → écran
 - Pas de permission `INTERNET` (test sur le manifeste). Pas de bibliothèque tierce à l'exécution.
 - Pas de Navigation Compose ni WorkManager.
 - Aucun accès disque sur le fil principal (`StrictMode` en debug).
-- `minSdk 31`, `compileSdk`/`targetSdk 37`, JDK 17. Paquet `app.evenstar`, `applicationId` `app.evenstar.launcher`.
+- `minSdk 35`, `compileSdk`/`targetSdk 37`, JDK 21 partout (Robolectric l'exige pour l'API 37 ; `minSdk 35` garantit les API Java 21 à l'exécution). Paquet `app.evenstar`, `applicationId` `app.evenstar.launcher`.
 - Une seule clé de signature pour tous les APK. Ne jamais la changer.
 
 ## Workflow

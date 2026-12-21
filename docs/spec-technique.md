@@ -7,7 +7,7 @@
 
 Evenstar est un launcher Android personnel, écrit en Kotlin et Jetpack Compose. Toutes les données restent sur l'appareil. Il n'est pas publié sur le Play Store : on peut cibler un Android récent et utiliser des API que Google restreint en publication (`USE_EXACT_ALARM`, service d'accessibilité).
 
-Téléphone cible : Samsung Galaxy S24 Ultra (One UI, Android 14 ou plus).
+Téléphone cible : Samsung Galaxy S24 Ultra (One UI 7 ou plus, Android 15 ou plus).
 
 ### 1.1 Périmètre v1 (confirmé)
 
@@ -90,9 +90,9 @@ Les parties qu'aucun test automatique ne couvre (rôle d'accueil, réponse rapid
 | Outil | Version | Remarque |
 |---|---|---|
 | Kotlin | 2.4.21 (2.5.x quand KSP le suit) | Room passe par KSP, qui suit exactement la version de Kotlin. |
-| Android Gradle Plugin | 9.5.x, Gradle 9.6, JDK 17 | |
+| Android Gradle Plugin | 9.5.x, Gradle 9.6, JDK 21 | Robolectric exige Java 21 pour tester l'API 37. |
 | compileSdk / targetSdk | 37 | |
-| minSdk | 31 (Android 12) | |
+| minSdk | 35 (Android 15) | Premier Android qui fournit les API Java 21 utilisées à la compilation. |
 | Catalogue de versions | `gradle/libs.versions.toml` | Toutes les versions au même endroit. |
 
 **Bibliothèques de l'app** (aucune bibliothèque tierce à l'exécution) : Compose BOM 2026.08.00 (Compose 1.12, Material 3 1.4), Lifecycle + ViewModel Compose, Room (KSP), DataStore Preferences, kotlinx.serialization (JSON), kotlinx.coroutines, Core SplashScreen. Les versions de Room, KSP, DataStore et Lifecycle sont prises sur les pages de version AndroidX au moment du PR 1.
@@ -179,7 +179,7 @@ Paquet racine : `app.evenstar`. `applicationId` : `app.evenstar.launcher`.
 | `SearchResult` | `sealed interface SearchResult { val score: Int; val section: SearchSection }` avec `AppResult`, `CalcResult`, `ConversionResult`, `KeywordResult`, `ContactResult`, `SystemSettingResult`, `HistoryResult`, `WebResult` |
 | `NotificationItem` | `data class NotificationItem(val key: String, val app: AppKey, val title: String, val text: String, val postedAt: Instant, val category: String?, val isConversation: Boolean, val importanceHigh: Boolean, val canReply: Boolean)` |
 
-`Instant`, `LocalTime`, `DayOfWeek` viennent de `java.time` (disponible en Kotlin JVM et sur Android 12+).
+`Instant`, `LocalTime`, `DayOfWeek` viennent de `java.time` (disponible en Kotlin JVM et sur Android 15+).
 
 ### 5.2 Règles chiffrées
 
