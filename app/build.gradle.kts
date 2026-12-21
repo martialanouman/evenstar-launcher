@@ -60,6 +60,7 @@ dependencies {
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.room3.runtime)
+    implementation(libs.datastore.preferences)
     ksp(libs.room3.compiler)
     debugImplementation(libs.compose.ui.test.manifest)
 

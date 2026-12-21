@@ -9,6 +9,7 @@ import app.evenstar.domain.fakes.FakeAppCatalog
 import app.evenstar.domain.fakes.FakeClock
 import app.evenstar.domain.fakes.InMemoryFavoriteStore
 import app.evenstar.domain.fakes.InMemoryLaunchEventStore
+import app.evenstar.domain.fakes.InMemorySettingsStore
 import app.evenstar.domain.fakes.RecordingAppLauncher
 import app.evenstar.domain.favorites.AddFavorite
 import app.evenstar.domain.favorites.RemoveFavorite
@@ -51,7 +52,9 @@ class HomeViewModelTest {
         return HomeViewModel(
             clock,
             PurgeOldLaunchEvents(events, clock),
-            ObserveHomeLayout(catalog, favorites, events, clock) { emptyMap() },
+            ObserveHomeLayout(catalog, favorites, events, clock, InMemorySettingsStore()) {
+                emptyMap()
+            },
             catalog,
             LaunchApp(launcher, events, clock),
             AddFavorite(favorites, clock),

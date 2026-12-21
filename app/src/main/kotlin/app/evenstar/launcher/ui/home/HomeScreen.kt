@@ -58,7 +58,7 @@ import java.time.LocalTime
 data class HomeActions(
     val onOpenDrawer: () -> Unit,
     val onFavoriteClick: (AppKey) -> Unit,
-    val onManageFavorites: () -> Unit,
+    val onOpenSettings: () -> Unit,
     val onDoneEditing: () -> Unit,
     val onRemoveFavorite: (AppKey) -> Unit,
     /** Hauteur (dp) sous l'heure et échelle du texte. */
@@ -115,12 +115,12 @@ fun HomeScreen(
                     }
                 } else {
                     IconButton(
-                        onClick = actions.onManageFavorites,
+                        onClick = actions.onOpenSettings,
                         modifier = Modifier.size(EvenstarDimens.MoreButtonSize)
                     ) {
                         Icon(
                             EvenstarIcons.More,
-                            stringResource(R.string.manage_favorites),
+                            stringResource(R.string.settings),
                             tint = MaterialTheme.colorScheme.onBackground
                         )
                     }

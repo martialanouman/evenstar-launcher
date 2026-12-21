@@ -74,6 +74,10 @@ class HomeViewModel(
         _overlay.value = Overlay.Drawer
     }
 
+    fun onOpenSettings() {
+        _overlay.value = Overlay.Settings
+    }
+
     fun onManageFavorites() {
         _overlay.value = Overlay.ManageFavorites
     }

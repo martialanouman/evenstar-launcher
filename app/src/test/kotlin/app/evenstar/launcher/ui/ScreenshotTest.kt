@@ -29,6 +29,9 @@ import app.evenstar.domain.home.DockRole
 import app.evenstar.domain.home.HomeInput
 import app.evenstar.domain.home.SortAndSizeFavorites
 import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
+import app.evenstar.domain.settings.Accent
+import app.evenstar.domain.settings.Settings
+import app.evenstar.domain.settings.WallpaperMode
 import app.evenstar.domain.usage.UsageScores
 import app.evenstar.launcher.ui.drawer.DrawerScreen
 import app.evenstar.launcher.ui.home.HomeActions
@@ -38,7 +41,10 @@ import app.evenstar.launcher.ui.longpress.LongPressActions
 import app.evenstar.launcher.ui.longpress.LongPressSheet
 import app.evenstar.launcher.ui.longpress.LongPressUiState
 import app.evenstar.launcher.ui.safety.SafeModeScreen
+import app.evenstar.launcher.ui.settings.SettingsActions
+import app.evenstar.launcher.ui.settings.SettingsSheet
 import app.evenstar.launcher.ui.theme.EvenstarTheme
+import app.evenstar.launcher.ui.wallpaper.EvenstarWallpaper
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.Instant
 import java.time.LocalTime
@@ -123,6 +129,44 @@ class ScreenshotTest {
         }
     }
 
+    /** Réglages sur le fond « Vivant » : 2 thèmes × 4 accents. */
+    @Test
+    @Config(qualifiers = "w390dp-h844dp$DEVICE")
+    fun settings() {
+        var shown by mutableStateOf(true to Accent.AMBER)
+        compose.setContent {
+            val (dark, accent) = shown
+            val settings = Settings(accent = accent, wallpaper = WallpaperMode.LIVING)
+            EvenstarTheme(dark, accent) {
+                Box(Modifier.fillMaxSize()) {
+                    EvenstarWallpaper(
+                        settings.wallpaper,
+                        dark,
+                        NINE_FIFTEEN,
+                        Modifier.matchParentSize()
+                    )
+                    Home()
+                    SettingsSheet(
+                        settings,
+                        dark,
+                        NINE_FIFTEEN,
+                        SettingsActions({}, {}, {}, {}, {}, {}, {}, {})
+                    )
+                }
+            }
+        }
+        for (dark in listOf(true, false)) {
+            for (accent in Accent.entries) {
+                shown = dark to accent
+                compose.waitForIdle()
+                val theme = if (dark) "dark" else "light"
+                compose.onRoot().captureRoboImage(
+                    "src/test/snapshots/settings_390x844_${theme}_${accent.name.lowercase()}.png"
+                )
+            }
+        }
+    }
+
     @Test
     @Config(qualifiers = "w390dp-h844dp$DEVICE")
     fun safeMode() = capture("safe_mode_390x844") {
@@ -194,7 +238,7 @@ class ScreenshotTest {
             HomeActions(
                 onOpenDrawer = {},
                 onFavoriteClick = {},
-                onManageFavorites = {},
+                onOpenSettings = {},
                 onDoneEditing = {},
                 onRemoveFavorite = {},
                 onFavoritesArea = { height, scale -> area = height to scale },
@@ -227,6 +271,7 @@ class ScreenshotTest {
         fun Int?.orZero() = this ?: 0
 
         // Fond neutre à la place du fond d'écran du téléphone.
+        val NINE_FIFTEEN: LocalTime = LocalTime.of(9, 15)
         val WALLPAPER_STAND_IN = Color(0xFF0E0F12)
         val LIGHT_WALLPAPER_STAND_IN = Color(0xFFE8EEF8)
     }

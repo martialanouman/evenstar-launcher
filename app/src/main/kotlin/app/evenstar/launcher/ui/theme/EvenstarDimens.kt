@@ -87,4 +87,32 @@ object EvenstarDimens {
     val SheetDivider = 1.dp
     val SheetRow = 52.dp
     val SheetRowSize = 16.sp
+
+    // Réglages (prototype).
+    const val SETTINGS_MAX_HEIGHT = 0.9f
+    val SettingsTop = 24.dp
+    val SettingsBottom = 28.dp
+    val CaptionTopFirst = 8.dp
+    val CaptionTop = 20.dp
+    val SettingsCaptionBottom = 8.dp
+    val SegmentHeight = 48.dp
+    val SegmentGap = 8.dp
+    val SelectedBorder = 2.dp
+    val SettingsRow = 62.dp
+    val SettingsRowGap = 16.dp
+    val SettingsLinkRow = 64.dp
+    val SettingsButtonSize = 15.sp
+    val AccentGap = 14.dp
+    val AccentBorder = 3.dp
+    val WallpaperGap = 12.dp
+    val WallpaperWidth = 68.dp
+    val WallpaperHeight = 80.dp
+    val WallpaperCorner = 14.dp
+    val WallpaperLabelGap = 6.dp
+    val TileLabelSize = 12.sp
+    val TextSampleSmall = 13.sp
+    val TextSampleMedium = 17.sp
+    val TextSampleLarge = 21.sp
+    val ChevronIcon = 20.dp
+    val WideButton = 50.dp
 }
