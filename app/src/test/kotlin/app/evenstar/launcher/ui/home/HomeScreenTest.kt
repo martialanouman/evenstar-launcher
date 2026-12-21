@@ -42,7 +42,7 @@ class HomeScreenTest {
     private val actions = HomeActions(
         onOpenDrawer = { opened++ },
         onFavoriteClick = { clicked += it },
-        onManageFavorites = { managed++ },
+        onOpenSettings = { managed++ },
         onDoneEditing = {},
         onRemoveFavorite = { removed += it },
         onFavoritesArea = { _, _ -> },
@@ -91,10 +91,10 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `more button opens favorites management`() {
+    fun `more button opens settings`() {
         show()
 
-        compose.onNodeWithContentDescription("Gérer les favoris").performClick()
+        compose.onNodeWithContentDescription("Réglages").performClick()
 
         assertEquals(1, managed)
     }

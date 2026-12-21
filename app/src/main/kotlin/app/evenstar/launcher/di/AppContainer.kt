@@ -1,6 +1,10 @@
 package app.evenstar.launcher.di
 
 import android.content.Context
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.preferencesDataStoreFile
 import app.evenstar.domain.apps.AppCatalog
 import app.evenstar.domain.apps.AppInfoOpener
 import app.evenstar.domain.apps.AppLauncher
@@ -12,19 +16,23 @@ import app.evenstar.domain.apps.LaunchApp
 import app.evenstar.domain.apps.PackageCleaner
 import app.evenstar.domain.apps.PackageEvents
 import app.evenstar.domain.common.Clock
+import app.evenstar.domain.common.ExternalActions
 import app.evenstar.domain.drawer.BuildDrawerSections
 import app.evenstar.domain.favorites.AddFavorite
 import app.evenstar.domain.favorites.FavoriteStore
 import app.evenstar.domain.favorites.RemoveFavorite
 import app.evenstar.domain.home.ObserveHomeLayout
 import app.evenstar.domain.safety.CrashLoopDetector
+import app.evenstar.domain.settings.SettingsStore
 import app.evenstar.domain.usage.LaunchEventStore
 import app.evenstar.domain.usage.PurgeOldLaunchEvents
+import app.evenstar.launcher.adapter.persistence.datastore.DataStoreSettingsStore
 import app.evenstar.launcher.adapter.persistence.room.EvenstarDatabase
 import app.evenstar.launcher.adapter.persistence.room.RoomFavoriteStore
 import app.evenstar.launcher.adapter.persistence.room.RoomLaunchEventStore
 import app.evenstar.launcher.adapter.safety.SharedPrefsCrashLog
 import app.evenstar.launcher.adapter.system.DefaultDockResolver
+import app.evenstar.launcher.adapter.system.IntentExternalActions
 import app.evenstar.launcher.adapter.system.IntentUninstaller
 import app.evenstar.launcher.adapter.system.LauncherAppsCatalog
 import app.evenstar.launcher.adapter.system.LauncherAppsInfoOpener
@@ -55,8 +63,21 @@ class AppContainer(context: Context) {
 
     // Portée de l'app : un retrait en attente aboutit même si l'écran disparaît.
     val removeFavorite = RemoveFavorite(favorites, appScope)
-    val observeHomeLayout =
-        ObserveHomeLayout(appCatalog, favorites, launchEvents, clock, DefaultDockResolver(context))
+    val settings: SettingsStore = DataStoreSettingsStore(
+        PreferenceDataStoreFactory.create(
+            // Fichier illisible : réglages par défaut plutôt qu'un plantage au démarrage.
+            corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
+        ) { context.preferencesDataStoreFile(SETTINGS_FILE) }
+    )
+    val externalActions: ExternalActions = IntentExternalActions(context)
+    val observeHomeLayout = ObserveHomeLayout(
+        appCatalog,
+        favorites,
+        launchEvents,
+        clock,
+        settings,
+        DefaultDockResolver(context)
+    )
     private val cleanUpUninstalledApp =
         CleanUpUninstalledApp(PackageCleaner(launchEvents::deleteFor), favorites)
     val buildDrawerSections = BuildDrawerSections()
@@ -66,6 +87,10 @@ class AppContainer(context: Context) {
     val appUninstaller: AppUninstaller = IntentUninstaller(context)
     val appInfoOpener: AppInfoOpener = LauncherAppsInfoOpener(context)
     val crashLoopDetector = CrashLoopDetector(SharedPrefsCrashLog(context), clock)
+
+    private companion object {
+        const val SETTINGS_FILE = "settings"
+    }
 
     init {
         appScope.launch { packageEvents.removedPackages.collect { cleanUpUninstalledApp(it) } }

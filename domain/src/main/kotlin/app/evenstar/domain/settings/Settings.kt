@@ -1,0 +1,22 @@
+package app.evenstar.domain.settings
+
+enum class ThemeMode { SYSTEM, DARK, LIGHT }
+
+/** Ambre, Menthe, Corail, Ciel : les 4 accents du prototype. */
+enum class Accent { AMBER, MINT, CORAL, SKY }
+
+/** SYSTEM : fond d'écran Android visible ; les autres sont dessinés par Evenstar. */
+enum class WallpaperMode { SYSTEM, LIVING, PLAIN, GRADIENT, TINTED }
+
+/**
+ * Réglages de l'accueil. Les réglages des fonctions à venir (recherche, notifications, pause,
+ * premier lancement, profils) arrivent avec leur PR.
+ */
+data class Settings(
+    val theme: ThemeMode = ThemeMode.SYSTEM,
+    val accent: Accent = Accent.AMBER,
+    val wallpaper: WallpaperMode = WallpaperMode.SYSTEM,
+    /** Une des valeurs de `EvenstarRules.TEXT_SCALES`. */
+    val textScale: Float = 1f,
+    val dockEnabled: Boolean = true
+)

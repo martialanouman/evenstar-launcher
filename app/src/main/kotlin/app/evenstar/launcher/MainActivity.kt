@@ -2,7 +2,6 @@ package app.evenstar.launcher
 
 import android.content.Intent
 import android.os.Bundle
-import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -13,8 +12,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -23,6 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.evenstar.domain.settings.Settings
+import app.evenstar.domain.settings.ThemeMode
+import app.evenstar.domain.settings.WallpaperMode
 import app.evenstar.launcher.ui.drawer.DrawerScreen
 import app.evenstar.launcher.ui.drawer.DrawerViewModel
 import app.evenstar.launcher.ui.home.HomeActions
@@ -35,8 +39,12 @@ import app.evenstar.launcher.ui.longpress.LongPressActions
 import app.evenstar.launcher.ui.longpress.LongPressSheet
 import app.evenstar.launcher.ui.longpress.LongPressViewModel
 import app.evenstar.launcher.ui.safety.SafeModeScreen
+import app.evenstar.launcher.ui.settings.SettingsActions
+import app.evenstar.launcher.ui.settings.SettingsSheet
+import app.evenstar.launcher.ui.settings.SettingsViewModel
 import app.evenstar.launcher.ui.theme.EvenstarDimens
 import app.evenstar.launcher.ui.theme.EvenstarTheme
+import app.evenstar.launcher.ui.wallpaper.EvenstarWallpaper
 
 class MainActivity : ComponentActivity() {
     private val container get() = (application as EvenstarApplication).container
@@ -88,6 +96,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val settingsViewModel: SettingsViewModel by viewModels {
+        viewModelFactory {
+            initializer { SettingsViewModel(container.settings, container.externalActions) }
+        }
+    }
+
     private var safeMode by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -95,8 +109,11 @@ class MainActivity : ComponentActivity() {
         safeMode = container.crashLoopDetector.shouldEnterSafeMode()
         enableEdgeToEdge()
         setContent {
-            // Texte clair sur fond sombre et inversement, d'après le fond d'écran (pas le thème système).
-            EvenstarTheme(dark = !wallpaperSupportsDarkText()) {
+            val loaded by settingsViewModel.settings.collectAsStateWithLifecycle()
+            // Une lecture du disque, quelques millisecondes : on attend plutôt que de clignoter.
+            val settings = loaded ?: return@setContent
+            val dark = isDark(settings)
+            EvenstarTheme(dark, settings.accent, settings.textScale) {
                 // Le retour arrière ne quitte jamais l'accueil.
                 BackHandler {}
                 if (safeMode) {
@@ -104,7 +121,9 @@ class MainActivity : ComponentActivity() {
                     SafeModeScreen(
                         drawer.content,
                         drawerViewModel::onAppClick,
-                        onHomeSettings = { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) },
+                        onHomeSettings = {
+                            startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS))
+                        },
                         onRetry = {
                             container.crashLoopDetector.reset()
                             safeMode = false
@@ -116,6 +135,12 @@ class MainActivity : ComponentActivity() {
                 val overlay by homeViewModel.overlay.collectAsStateWithLifecycle()
                 val pendingRemoval by homeViewModel.pendingRemoval.collectAsStateWithLifecycle()
                 Box {
+                    EvenstarWallpaper(
+                        settings.wallpaper,
+                        dark,
+                        home.time,
+                        Modifier.matchParentSize()
+                    )
                     // L'accueil s'efface sous le tiroir : l'heure ne transparaît pas à travers le voile.
                     AnimatedVisibility(
                         visible = overlay != Overlay.Drawer,
@@ -147,6 +172,9 @@ class MainActivity : ComponentActivity() {
                             onLongPress = longPressViewModel::onLongPress
                         )
                     }
+                    if (overlay == Overlay.Settings) {
+                        SettingsSheet(settings, dark, home.time, settingsActions)
+                    }
                     val longPress by longPressViewModel.state.collectAsStateWithLifecycle()
                     longPress?.let { LongPressSheet(it, longPressActions) }
                     pendingRemoval?.let {
@@ -167,7 +195,7 @@ class MainActivity : ComponentActivity() {
         HomeActions(
             onOpenDrawer = homeViewModel::onOpenDrawer,
             onFavoriteClick = homeViewModel::onFavoriteClick,
-            onManageFavorites = homeViewModel::onManageFavorites,
+            onOpenSettings = homeViewModel::onOpenSettings,
             onDoneEditing = homeViewModel::onCloseOverlay,
             onRemoveFavorite = homeViewModel::onRemoveFavorite,
             onFavoritesArea = homeViewModel::onFavoritesArea,
@@ -187,6 +215,32 @@ class MainActivity : ComponentActivity() {
             onAppInfo = longPressViewModel::onAppInfo,
             onUninstall = longPressViewModel::onUninstall
         )
+    }
+
+    private val settingsActions by lazy {
+        SettingsActions(
+            onDismiss = homeViewModel::onCloseOverlay,
+            onTheme = settingsViewModel::onTheme,
+            onAccent = settingsViewModel::onAccent,
+            onWallpaper = settingsViewModel::onWallpaper,
+            onTextScale = settingsViewModel::onTextScale,
+            onDockEnabled = settingsViewModel::onDockEnabled,
+            onOpenWellbeing = settingsViewModel::onOpenWellbeing,
+            onManageFavorites = homeViewModel::onManageFavorites
+        )
+    }
+
+    /** Thème « Système » : d'après le fond Android s'il est visible, sinon d'après Android. */
+    @Composable
+    private fun isDark(settings: Settings): Boolean = when (settings.theme) {
+        ThemeMode.DARK -> true
+        ThemeMode.LIGHT -> false
+        ThemeMode.SYSTEM -> if (settings.wallpaper == WallpaperMode.SYSTEM) {
+            // Texte clair sur fond sombre et inversement, d'après le fond d'écran.
+            !wallpaperSupportsDarkText()
+        } else {
+            isSystemInDarkTheme()
+        }
     }
 
     override fun onResume() {

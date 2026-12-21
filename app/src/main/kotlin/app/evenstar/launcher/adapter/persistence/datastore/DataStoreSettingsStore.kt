@@ -1,0 +1,51 @@
+package app.evenstar.launcher.adapter.persistence.datastore
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import app.evenstar.domain.settings.Settings
+import app.evenstar.domain.settings.SettingsStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+class DataStoreSettingsStore(private val store: DataStore<Preferences>) : SettingsStore {
+    override val settings: Flow<Settings> = store.data.map { it.toSettings() }
+
+    override suspend fun update(transform: (Settings) -> Settings) {
+        store.updateData { prefs ->
+            val next = transform(prefs.toSettings())
+            prefs.toMutablePreferences().apply {
+                set(THEME, next.theme.name)
+                set(ACCENT, next.accent.name)
+                set(WALLPAPER, next.wallpaper.name)
+                set(TEXT_SCALE, next.textScale)
+                set(DOCK_ENABLED, next.dockEnabled)
+            }
+        }
+    }
+
+    private fun Preferences.toSettings(): Settings {
+        val defaults = Settings()
+        return Settings(
+            theme = enumOr(this[THEME], defaults.theme),
+            accent = enumOr(this[ACCENT], defaults.accent),
+            wallpaper = enumOr(this[WALLPAPER], defaults.wallpaper),
+            textScale = this[TEXT_SCALE] ?: defaults.textScale,
+            dockEnabled = this[DOCK_ENABLED] ?: defaults.dockEnabled
+        )
+    }
+
+    // Valeur inconnue (version plus récente puis retour arrière) : défaut plutôt qu'un plantage.
+    private inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =
+        enumValues<E>().find { it.name == name } ?: default
+
+    private companion object {
+        val THEME = stringPreferencesKey("theme")
+        val ACCENT = stringPreferencesKey("accent")
+        val WALLPAPER = stringPreferencesKey("wallpaper")
+        val TEXT_SCALE = floatPreferencesKey("text_scale")
+        val DOCK_ENABLED = booleanPreferencesKey("dock_enabled")
+    }
+}
