@@ -63,6 +63,8 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.compose.ui.test.junit4)
+    // Espresso 3.5 (tiré par Compose) appelle InputManager.getInstance(), absent de l'API 37.
+    testImplementation(libs.espresso.core)
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
 }
