@@ -5,6 +5,8 @@ import app.evenstar.domain.apps.AppCatalog
 import app.evenstar.domain.apps.AppLauncher
 import app.evenstar.domain.common.Clock
 import app.evenstar.domain.drawer.BuildDrawerSections
+import app.evenstar.domain.safety.CrashLoopDetector
+import app.evenstar.launcher.adapter.safety.SharedPrefsCrashLog
 import app.evenstar.launcher.adapter.system.LauncherAppsCatalog
 import app.evenstar.launcher.adapter.system.LauncherAppsLauncher
 import app.evenstar.launcher.adapter.system.SystemClock
@@ -20,4 +22,5 @@ class AppContainer(context: Context) {
     val appCatalog: AppCatalog = LauncherAppsCatalog(context, appScope)
     val appLauncher: AppLauncher = LauncherAppsLauncher(context)
     val buildDrawerSections = BuildDrawerSections()
+    val crashLoopDetector = CrashLoopDetector(SharedPrefsCrashLog(context), clock)
 }

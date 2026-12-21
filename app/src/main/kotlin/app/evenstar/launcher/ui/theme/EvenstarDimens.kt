@@ -37,6 +37,7 @@ object EvenstarDimens {
     val BubbleEnd = 56.dp
     val BubbleLetterSize = 44.sp
     const val BUBBLE_LINGER_MILLIS = 900L
+    val SafeModeGap = 12.dp
     const val DRAWER_SCRIM_ALPHA = 0.75f
     const val TOP_SCRIM_ALPHA = 0.5f
     const val TEXT_SHADOW_ALPHA = 0.35f

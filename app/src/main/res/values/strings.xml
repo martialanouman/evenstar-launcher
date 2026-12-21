@@ -3,4 +3,9 @@
     <string name="all_apps">Toutes les apps</string>
     <string name="back_to_home">Retour à l\'accueil</string>
     <string name="go_to_letter">Aller à la lettre %1$s</string>
+    <string name="safe_mode_title">Evenstar a planté deux fois de suite</string>
+    <string name="safe_mode_body">Mode secours : seul le tiroir d\'apps reste disponible.</string>
+    <string name="choose_other_home">Choisir un autre écran d\'accueil</string>
+    <string name="retry_evenstar">Réessayer Evenstar</string>
+    <string name="simulate_crash">Simuler un plantage</string>
 </resources>

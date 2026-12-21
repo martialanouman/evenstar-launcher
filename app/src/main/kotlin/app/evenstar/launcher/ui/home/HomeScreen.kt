@@ -1,6 +1,7 @@
 package app.evenstar.launcher.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,11 +14,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -38,7 +45,13 @@ import app.evenstar.launcher.ui.theme.contrastColor
 import java.time.LocalTime
 
 @Composable
-fun HomeScreen(state: HomeUiState, onOpenDrawer: () -> Unit, modifier: Modifier = Modifier) {
+fun HomeScreen(
+    state: HomeUiState,
+    onOpenDrawer: () -> Unit,
+    modifier: Modifier = Modifier,
+    // Debug seulement : appui long sur l'heure → menu développeur.
+    onSimulateCrash: (() -> Unit)? = null
+) {
     val contrast = contrastColor()
     BoxWithConstraints(modifier.fillMaxSize().swipeUp(onOpenDrawer)) {
         val compact = maxHeight < EvenstarDimens.CompactHeight
@@ -55,16 +68,35 @@ fun HomeScreen(state: HomeUiState, onOpenDrawer: () -> Unit, modifier: Modifier 
                     )
                 )
         )
-        Clock(
-            time = state.time,
-            compact = compact,
-            shadowColor = contrast,
-            modifier = Modifier.safeDrawingPadding().padding(
+        Box(
+            Modifier.safeDrawingPadding().padding(
                 start = EvenstarDimens.ScreenHorizontal,
                 end = EvenstarDimens.ScreenHorizontal,
                 top = if (compact) EvenstarDimens.ScreenTopCompact else EvenstarDimens.ScreenTop
             )
-        )
+        ) {
+            var devMenu by remember { mutableStateOf(false) }
+            Clock(
+                time = state.time,
+                compact = compact,
+                shadowColor = contrast,
+                modifier = if (onSimulateCrash == null) {
+                    Modifier
+                } else {
+                    Modifier.pointerInput(Unit) {
+                        detectTapGestures(onLongPress = { devMenu = true })
+                    }
+                }
+            )
+            if (onSimulateCrash != null) {
+                DropdownMenu(expanded = devMenu, onDismissRequest = { devMenu = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.simulate_crash)) },
+                        onClick = onSimulateCrash
+                    )
+                }
+            }
+        }
         AllAppsButton(
             onOpenDrawer,
             Modifier.align(Alignment.BottomCenter).safeDrawingPadding()
