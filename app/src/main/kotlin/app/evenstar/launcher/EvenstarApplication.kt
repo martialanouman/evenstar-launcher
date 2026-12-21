@@ -20,6 +20,6 @@ class EvenstarApplication : Application() {
                     .build()
             )
         }
-        container = AppContainer()
+        container = AppContainer(this)
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 private val Dark = darkColorScheme(
     onBackground = Color(0xFFF2F2F0),
@@ -23,3 +24,18 @@ private val Light = lightColorScheme(
 fun EvenstarTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = if (dark) Dark else Light, content = content)
 }
+
+/**
+ * Couleur opposée au texte, pour les voiles et les ombres : Android ne donne qu'une teinte moyenne
+ * du fond d'écran, le voile garde le texte lisible sur une zone qui contredit cette moyenne.
+ */
+@Composable
+fun contrastColor(): Color = if (MaterialTheme.colorScheme.onBackground.luminance() >
+    HALF_LUMINANCE
+) {
+    Color.Black
+} else {
+    Color.White
+}
+
+private const val HALF_LUMINANCE = 0.5f

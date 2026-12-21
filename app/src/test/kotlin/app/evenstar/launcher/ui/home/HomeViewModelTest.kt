@@ -21,4 +21,15 @@ class HomeViewModelTest {
         val vm = HomeViewModel(FakeClock(Instant.parse("2026-12-21T08:15:42Z")))
         assertEquals(LocalTime.of(9, 15), vm.state.value.time)
     }
+
+    @Test
+    fun `drawer opens and closes`() {
+        val vm = HomeViewModel(FakeClock(Instant.parse("2026-12-21T08:15:00Z")))
+
+        vm.onOpenDrawer()
+        assertEquals(Overlay.Drawer, vm.overlay.value)
+
+        vm.onCloseOverlay()
+        assertEquals(Overlay.None, vm.overlay.value)
+    }
 }

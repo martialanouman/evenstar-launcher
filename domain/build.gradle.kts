@@ -7,5 +7,6 @@ plugins {
 kotlin { jvmToolchain(21) }
 
 dependencies {
+    api(libs.kotlinx.coroutines.core)
     testImplementation(libs.junit)
 }
