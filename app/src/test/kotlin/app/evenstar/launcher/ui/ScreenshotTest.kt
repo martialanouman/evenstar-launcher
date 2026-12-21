@@ -5,6 +5,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -16,12 +20,21 @@ import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.UserProfileKind
 import app.evenstar.domain.drawer.BuildDrawerSections
+import app.evenstar.domain.favorites.Favorite
+import app.evenstar.domain.home.ComputeFavoriteCapacity
+import app.evenstar.domain.home.ComputeHomeLayout
+import app.evenstar.domain.home.HomeInput
+import app.evenstar.domain.home.SortAndSizeFavorites
+import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
+import app.evenstar.domain.usage.UsageScores
 import app.evenstar.launcher.ui.drawer.DrawerScreen
+import app.evenstar.launcher.ui.home.HomeActions
 import app.evenstar.launcher.ui.home.HomeScreen
 import app.evenstar.launcher.ui.home.HomeUiState
 import app.evenstar.launcher.ui.safety.SafeModeScreen
 import app.evenstar.launcher.ui.theme.EvenstarTheme
 import com.github.takahirom.roborazzi.captureRoboImage
+import java.time.Instant
 import java.time.LocalTime
 import org.junit.Rule
 import org.junit.Test
@@ -65,13 +78,23 @@ class ScreenshotTest {
 
     @Test
     @Config(qualifiers = "w390dp-h844dp$DEVICE")
+    fun manageFavorites() = capture("home_390x844_manage") { Home(editing = true) }
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp$DEVICE")
     fun drawer() = capture("drawer_390x844") {
         val withRecents = sampleDrawer.copy(
             recents = sampleDrawer.sections.flatMap {
                 it.apps
             }.take(2)
         )
-        DrawerScreen(withRecents, onAppClick = {}, onClose = {})
+        DrawerScreen(
+            withRecents,
+            onAppClick = {},
+            onClose = {},
+            favorites = setOf(withRecents.recents.first().key),
+            onToggleFavorite = {}
+        )
     }
 
     @Test
@@ -98,9 +121,7 @@ class ScreenshotTest {
         name: String,
         fontScale: Float = 1f,
         wallpaper: Color = WALLPAPER_STAND_IN,
-        screen: @Composable () -> Unit = {
-            HomeScreen(HomeUiState(LocalTime.of(9, 15)), onOpenDrawer = {})
-        }
+        screen: @Composable () -> Unit = { Home() }
     ) {
         compose.setContent {
             val density = LocalDensity.current
@@ -115,7 +136,47 @@ class ScreenshotTest {
         compose.onRoot().captureRoboImage("src/test/snapshots/$name.png")
     }
 
+    /** Accueil avec 7 favoris : la capacité suit la hauteur réelle, comme dans l'app. */
+    @Composable
+    private fun Home(editing: Boolean = false) {
+        var area by remember { mutableStateOf(0f to 1f) }
+        val apps = FAVORITE_USES.keys.map {
+            InstalledApp(AppKey("pkg.$it", "Main", UserProfileKind.PERSONAL), it)
+        }
+        val layout = ComputeHomeLayout(ComputeFavoriteCapacity(), SortAndSizeFavorites())(
+            HomeInput(
+                installed = apps,
+                favorites = apps.map { Favorite(it.key, DEFAULT_PROFILE_ID, Instant.EPOCH) },
+                scores = UsageScores(apps.associate { it.key to FAVORITE_USES.getValue(it.label) }),
+                availableHeightDp = area.first,
+                fontScale = area.second
+            )
+        )
+        HomeScreen(
+            HomeUiState(LocalTime.of(9, 15), layout.favorites, layout.hiddenFavoriteCount),
+            editing,
+            HomeActions(
+                onOpenDrawer = {},
+                onFavoriteClick = {},
+                onManageFavorites = {},
+                onDoneEditing = {},
+                onRemoveFavorite = {},
+                onFavoritesArea = { height, scale -> area = height to scale }
+            )
+        )
+    }
+
     private companion object {
+        val FAVORITE_USES = mapOf(
+            "WhatsApp" to 42,
+            "Gmail" to 25,
+            "Cartes" to 12,
+            "Notes" to 8,
+            "Spotify" to 5,
+            "Photos" to 2,
+            "Banque" to 0
+        )
+
         // Fond neutre à la place du fond d'écran du téléphone.
         val WALLPAPER_STAND_IN = Color(0xFF0E0F12)
         val LIGHT_WALLPAPER_STAND_IN = Color(0xFFE8EEF8)

@@ -1,0 +1,48 @@
+package app.evenstar.domain.home
+
+import app.evenstar.domain.apps.InstalledApp
+import app.evenstar.domain.common.AppKey
+import app.evenstar.domain.common.UserProfileKind
+import app.evenstar.domain.favorites.Favorite
+import app.evenstar.domain.usage.UsageScores
+import java.time.Instant
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class ComputeHomeLayoutTest {
+    private val compute = ComputeHomeLayout(ComputeFavoriteCapacity(), SortAndSizeFavorites())
+
+    private fun app(i: Int) =
+        InstalledApp(AppKey("pkg.$i", "Main", UserProfileKind.PERSONAL), "App $i")
+
+    private fun favorite(app: InstalledApp) = Favorite(app.key, 1, Instant.EPOCH)
+
+    // 240 dp à l'échelle 1 : capacité 5.
+    private fun input(
+        installed: List<InstalledApp>,
+        favorites: List<InstalledApp>,
+        scores: UsageScores
+    ) = HomeInput(installed, favorites.map(::favorite), scores, 240f, 1f)
+
+    @Test
+    fun `hides least used favorites beyond capacity`() {
+        val apps = (1..7).map(::app)
+        val scores =
+            UsageScores(apps.associate { it.key to it.key.packageName.last().digitToInt() })
+
+        val layout = compute(input(apps, apps, scores))
+
+        assertEquals((3..7).map(::app), layout.favorites.map { it.app })
+        assertEquals(2, layout.hiddenFavoriteCount)
+    }
+
+    @Test
+    fun `favorite of uninstalled app is skipped`() {
+        val installed = listOf(app(1), app(2))
+
+        val layout = compute(input(installed, installed + app(3), UsageScores(emptyMap())))
+
+        assertEquals(installed, layout.favorites.map { it.app })
+        assertEquals(0, layout.hiddenFavoriteCount)
+    }
+}

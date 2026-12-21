@@ -14,17 +14,22 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.evenstar.launcher.ui.drawer.DrawerScreen
 import app.evenstar.launcher.ui.drawer.DrawerViewModel
+import app.evenstar.launcher.ui.home.HomeActions
 import app.evenstar.launcher.ui.home.HomeScreen
 import app.evenstar.launcher.ui.home.HomeViewModel
 import app.evenstar.launcher.ui.home.Overlay
+import app.evenstar.launcher.ui.home.UndoToast
 import app.evenstar.launcher.ui.home.wallpaperSupportsDarkText
 import app.evenstar.launcher.ui.safety.SafeModeScreen
 import app.evenstar.launcher.ui.theme.EvenstarDimens
@@ -35,7 +40,16 @@ class MainActivity : ComponentActivity() {
 
     private val homeViewModel: HomeViewModel by viewModels {
         viewModelFactory {
-            initializer { HomeViewModel(container.clock, container.purgeOldLaunchEvents) }
+            initializer {
+                HomeViewModel(
+                    container.clock,
+                    container.purgeOldLaunchEvents,
+                    container.observeHomeLayout,
+                    container.appCatalog,
+                    container.launchApp,
+                    container.removeFavorite
+                )
+            }
         }
     }
 
@@ -45,7 +59,10 @@ class MainActivity : ComponentActivity() {
                 DrawerViewModel(
                     container.appCatalog,
                     container.launchEvents,
+                    container.favorites,
                     container.launchApp,
+                    container.addFavorite,
+                    container.removeFavorite,
                     container.buildDrawerSections
                 )
             }
@@ -78,17 +95,18 @@ class MainActivity : ComponentActivity() {
                 }
                 val home by homeViewModel.state.collectAsStateWithLifecycle()
                 val overlay by homeViewModel.overlay.collectAsStateWithLifecycle()
+                val pendingRemoval by homeViewModel.pendingRemoval.collectAsStateWithLifecycle()
                 Box {
                     // L'accueil s'efface sous le tiroir : l'heure ne transparaît pas à travers le voile.
                     AnimatedVisibility(
-                        visible = overlay == Overlay.None,
+                        visible = overlay != Overlay.Drawer,
                         enter = fadeIn(tween(EvenstarDimens.DRAWER_ANIMATION_MILLIS)),
                         exit = fadeOut(tween(EvenstarDimens.DRAWER_ANIMATION_MILLIS))
                     ) {
                         HomeScreen(
                             home,
-                            onOpenDrawer = homeViewModel::onOpenDrawer,
-                            onSimulateCrash = if (BuildConfig.DEBUG) ::simulateCrash else null
+                            editing = overlay == Overlay.ManageFavorites,
+                            actions = homeActions
                         )
                     }
                     AnimatedVisibility(
@@ -104,12 +122,35 @@ class MainActivity : ComponentActivity() {
                         DrawerScreen(
                             drawer.content,
                             drawerViewModel::onAppClick,
-                            homeViewModel::onCloseOverlay
+                            homeViewModel::onCloseOverlay,
+                            favorites = drawer.favorites,
+                            onToggleFavorite = drawerViewModel::onToggleFavorite
+                        )
+                    }
+                    pendingRemoval?.let {
+                        UndoToast(
+                            it.label,
+                            homeViewModel::onUndoRemove,
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = EvenstarDimens.ToastBottom)
                         )
                     }
                 }
             }
         }
+    }
+
+    private val homeActions by lazy {
+        HomeActions(
+            onOpenDrawer = homeViewModel::onOpenDrawer,
+            onFavoriteClick = homeViewModel::onFavoriteClick,
+            onManageFavorites = homeViewModel::onManageFavorites,
+            onDoneEditing = homeViewModel::onCloseOverlay,
+            onRemoveFavorite = homeViewModel::onRemoveFavorite,
+            onFavoritesArea = homeViewModel::onFavoritesArea,
+            onSimulateCrash = if (BuildConfig.DEBUG) ::simulateCrash else null
+        )
     }
 
     override fun onResume() {

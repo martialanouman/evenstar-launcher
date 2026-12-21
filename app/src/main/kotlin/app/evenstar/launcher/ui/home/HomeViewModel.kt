@@ -2,7 +2,16 @@ package app.evenstar.launcher.ui.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.evenstar.domain.apps.AppCatalog
+import app.evenstar.domain.apps.InstalledApp
+import app.evenstar.domain.apps.LaunchApp
+import app.evenstar.domain.apps.LaunchOrigin
+import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.Clock
+import app.evenstar.domain.favorites.RemoveFavorite
+import app.evenstar.domain.home.HomeLayout
+import app.evenstar.domain.home.ObserveHomeLayout
+import app.evenstar.domain.home.SizedFavorite
 import app.evenstar.domain.usage.PurgeOldLaunchEvents
 import app.evenstar.launcher.ui.WhileUiSubscribed
 import java.time.LocalTime
@@ -11,28 +20,56 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class HomeUiState(val time: LocalTime)
+data class HomeUiState(
+    val time: LocalTime,
+    val favorites: List<SizedFavorite> = emptyList(),
+    val hiddenFavoriteCount: Int = 0
+)
 
 class HomeViewModel(
     private val clock: Clock,
-    private val purgeOldLaunchEvents: PurgeOldLaunchEvents
+    private val purgeOldLaunchEvents: PurgeOldLaunchEvents,
+    observeHomeLayout: ObserveHomeLayout,
+    catalog: AppCatalog,
+    private val launchApp: LaunchApp,
+    private val removeFavorite: RemoveFavorite
 ) : ViewModel() {
-    val state: StateFlow<HomeUiState> = flow {
+    private val favoritesHeightDp = MutableStateFlow(0f)
+    private val fontScale = MutableStateFlow(1f)
+
+    private val time = flow {
         while (true) {
-            emit(currentState())
+            emit(currentTime())
             delay(MILLIS_PER_MINUTE - clock.now().toEpochMilli() % MILLIS_PER_MINUTE)
         }
-    }.stateIn(viewModelScope, WhileUiSubscribed, currentState())
+    }
+
+    val state: StateFlow<HomeUiState> = combine(
+        time,
+        observeHomeLayout(favoritesHeightDp, fontScale),
+        removeFavorite.pending
+    ) { time, layout, pending -> uiState(time, layout, pending) }
+        .stateIn(viewModelScope, WhileUiSubscribed, HomeUiState(currentTime()))
+
+    /** App dont le retrait est encore annulable. */
+    val pendingRemoval: StateFlow<InstalledApp?> =
+        combine(removeFavorite.pending, catalog.apps) { key, apps -> apps.find { it.key == key } }
+            .stateIn(viewModelScope, WhileUiSubscribed, null)
 
     private val _overlay = MutableStateFlow<Overlay>(Overlay.None)
     val overlay: StateFlow<Overlay> = _overlay.asStateFlow()
 
     fun onOpenDrawer() {
         _overlay.value = Overlay.Drawer
+    }
+
+    fun onManageFavorites() {
+        _overlay.value = Overlay.ManageFavorites
     }
 
     /** Retour sur l'accueil. */
@@ -44,8 +81,29 @@ class HomeViewModel(
         _overlay.value = Overlay.None
     }
 
-    private fun currentState() =
-        HomeUiState(LocalTime.ofInstant(clock.now(), clock.zone()).truncatedTo(ChronoUnit.MINUTES))
+    /** Hauteur réservée aux favoris et échelle du texte : fixent leur nombre. */
+    fun onFavoritesArea(heightDp: Float, scale: Float) {
+        favoritesHeightDp.value = heightDp
+        fontScale.value = scale
+    }
+
+    fun onFavoriteClick(key: AppKey) {
+        viewModelScope.launch { launchApp(key, LaunchOrigin.FAVORITE) }
+    }
+
+    fun onRemoveFavorite(key: AppKey) = removeFavorite(key)
+
+    fun onUndoRemove() = removeFavorite.undo()
+
+    private fun uiState(time: LocalTime, layout: HomeLayout, pending: AppKey?) = HomeUiState(
+        time,
+        // Retiré à l'écran tout de suite ; « Annuler » le fait revenir.
+        layout.favorites.filterNot { it.app.key == pending },
+        layout.hiddenFavoriteCount
+    )
+
+    private fun currentTime() =
+        LocalTime.ofInstant(clock.now(), clock.zone()).truncatedTo(ChronoUnit.MINUTES)
 
     private companion object {
         const val MILLIS_PER_MINUTE = 60_000L

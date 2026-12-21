@@ -9,10 +9,15 @@ import app.evenstar.domain.apps.PackageCleaner
 import app.evenstar.domain.apps.PackageEvents
 import app.evenstar.domain.common.Clock
 import app.evenstar.domain.drawer.BuildDrawerSections
+import app.evenstar.domain.favorites.AddFavorite
+import app.evenstar.domain.favorites.FavoriteStore
+import app.evenstar.domain.favorites.RemoveFavorite
+import app.evenstar.domain.home.ObserveHomeLayout
 import app.evenstar.domain.safety.CrashLoopDetector
 import app.evenstar.domain.usage.LaunchEventStore
 import app.evenstar.domain.usage.PurgeOldLaunchEvents
 import app.evenstar.launcher.adapter.persistence.room.EvenstarDatabase
+import app.evenstar.launcher.adapter.persistence.room.RoomFavoriteStore
 import app.evenstar.launcher.adapter.persistence.room.RoomLaunchEventStore
 import app.evenstar.launcher.adapter.safety.SharedPrefsCrashLog
 import app.evenstar.launcher.adapter.system.LauncherAppsCatalog
@@ -36,8 +41,14 @@ class AppContainer(context: Context) {
     val launchEvents: LaunchEventStore = RoomLaunchEventStore(db.launchEventDao())
     val launchApp = LaunchApp(appLauncher, launchEvents, clock)
     val purgeOldLaunchEvents = PurgeOldLaunchEvents(launchEvents, clock)
+    val favorites: FavoriteStore = RoomFavoriteStore(db.favoriteDao())
+    val addFavorite = AddFavorite(favorites, clock)
+
+    // Portée de l'app : un retrait en attente aboutit même si l'écran disparaît.
+    val removeFavorite = RemoveFavorite(favorites, appScope)
+    val observeHomeLayout = ObserveHomeLayout(appCatalog, favorites, launchEvents, clock)
     private val cleanUpUninstalledApp =
-        CleanUpUninstalledApp(PackageCleaner(launchEvents::deleteFor))
+        CleanUpUninstalledApp(PackageCleaner(launchEvents::deleteFor), favorites)
     val buildDrawerSections = BuildDrawerSections()
     val crashLoopDetector = CrashLoopDetector(SharedPrefsCrashLog(context), clock)
 
