@@ -19,8 +19,9 @@ class IntentExternalActions(private val context: Context) : ExternalActions {
 
     private companion object {
         // ponytail: écrans connus de Samsung et Google ; ajouter ici un autre constructeur au besoin.
+        // Samsung : seule entrée exportée (LauncherActivity est un alias désactivé, vérifié sur S24).
         val WELLBEING_SCREENS = listOf(
-            "com.samsung.android.forest" to "com.samsung.android.forest.launcher.LauncherActivity",
+            "com.samsung.android.forest" to "com.samsung.android.forest.home.DefaultActivity",
             "com.google.android.apps.wellbeing" to
                 "com.google.android.apps.wellbeing.settings.TopLevelSettingsActivity"
         )
