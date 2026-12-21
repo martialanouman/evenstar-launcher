@@ -1,3 +1,9 @@
 <resources>
-    <style name="Theme.Evenstar" parent="android:Theme.Wallpaper.NoTitleBar" />
+    <!-- Theme.Wallpaper date d'avant les barres système transparentes : sans ces attributs,
+         le système peint des bandes noires derrière la barre d'état et la barre de navigation. -->
+    <style name="Theme.Evenstar" parent="android:Theme.Wallpaper.NoTitleBar">
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
 </resources>
