@@ -14,6 +14,11 @@ object EvenstarRules {
     const val FAVORITE_TEXT_MAX_SP = 40f
     const val DOCK_MIN_FAVORITES = 6
     const val DOCK_SIZE = 4
+
+    // Hauteurs fixes sous les favoris (dp), retirées de la zone mesurée de l'accueil.
+    const val FREQUENT_ROW_HEIGHT_DP = 58f
+    const val ALL_APPS_ROW_HEIGHT_DP = 62f
+    const val DOCK_ROW_HEIGHT_DP = 66f
     const val FREQUENT_COUNT = 2
     const val RECENTS_COUNT = 5
     val UNDO_WINDOW: Duration = Duration.ofSeconds(5)

@@ -6,14 +6,17 @@ import app.evenstar.domain.common.EvenstarRules
 import app.evenstar.domain.favorites.FavoriteStore
 import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
 import app.evenstar.domain.usage.LaunchEventStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 
 class ObserveHomeLayout(
     private val catalog: AppCatalog,
     private val favorites: FavoriteStore,
     private val events: LaunchEventStore,
-    private val clock: Clock
+    private val clock: Clock,
+    private val defaultDock: DefaultDockApps
 ) {
     private val compute = ComputeHomeLayout(ComputeFavoriteCapacity(), SortAndSizeFavorites())
 
@@ -25,6 +28,7 @@ class ObserveHomeLayout(
         heightDp,
         fontScale
     ) { installed, favs, scores, height, scale ->
-        compute(HomeInput(installed, favs, scores, height, scale))
-    }
+        // Apps par défaut relues à chaque changement : l'utilisateur a pu changer de navigateur.
+        compute(HomeInput(installed, favs, scores, height, scale, defaultDock.packages()))
+    }.flowOn(Dispatchers.Default)
 }
