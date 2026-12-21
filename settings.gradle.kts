@@ -19,4 +19,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "evenstar-launcher"
-include(":domain")
+include(":domain", ":app")
