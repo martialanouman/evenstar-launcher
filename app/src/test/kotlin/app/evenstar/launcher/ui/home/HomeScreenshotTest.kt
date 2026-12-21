@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -48,12 +49,23 @@ class HomeScreenshotTest {
     @Config(qualifiers = "w390dp-h844dp$DEVICE")
     fun largeText() = capture("home_390x844_text200", fontScale = 2f)
 
-    private fun capture(name: String, fontScale: Float = 1f) {
+    @Test
+    @Config(qualifiers = "w390dp-h844dp$DEVICE")
+    fun lightWallpaper() =
+        capture("home_390x844_light_wallpaper", wallpaper = LIGHT_WALLPAPER_STAND_IN)
+
+    private fun capture(
+        name: String,
+        fontScale: Float = 1f,
+        wallpaper: Color = WALLPAPER_STAND_IN
+    ) {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                Box(Modifier.fillMaxSize().background(WALLPAPER_STAND_IN)) {
-                    EvenstarTheme(dark = true) { HomeScreen(HomeUiState(LocalTime.of(9, 15))) }
+                Box(Modifier.fillMaxSize().background(wallpaper)) {
+                    EvenstarTheme(dark = wallpaper.luminance() < 0.5f) {
+                        HomeScreen(HomeUiState(LocalTime.of(9, 15)))
+                    }
                 }
             }
         }
@@ -63,5 +75,6 @@ class HomeScreenshotTest {
     private companion object {
         // Fond neutre à la place du fond d'écran du téléphone.
         val WALLPAPER_STAND_IN = Color(0xFF0E0F12)
+        val LIGHT_WALLPAPER_STAND_IN = Color(0xFFE8EEF8)
     }
 }

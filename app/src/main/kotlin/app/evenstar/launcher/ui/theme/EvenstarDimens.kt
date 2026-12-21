@@ -12,4 +12,8 @@ object EvenstarDimens {
     val ClockSizeCompact = 52.sp
     val ClockLetterSpacing = (-2).sp
     val CompactHeight = 700.dp
+    val TextShadowBlur = 6.dp
+    val TopScrimHeight = 280.dp
+    const val TOP_SCRIM_ALPHA = 0.5f
+    const val TEXT_SHADOW_ALPHA = 0.35f
 }

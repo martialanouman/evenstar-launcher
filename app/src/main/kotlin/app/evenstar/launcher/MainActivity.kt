@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.evenstar.launcher.ui.home.HomeScreen
 import app.evenstar.launcher.ui.home.HomeViewModel
+import app.evenstar.launcher.ui.home.wallpaperSupportsDarkText
 import app.evenstar.launcher.ui.theme.EvenstarTheme
 
 class MainActivity : ComponentActivity() {
@@ -24,7 +25,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            EvenstarTheme {
+            // Texte clair sur fond sombre et inversement, d'après le fond d'écran (pas le thème système).
+            EvenstarTheme(dark = !wallpaperSupportsDarkText()) {
                 // Le retour arrière ne quitte jamais l'accueil.
                 BackHandler {}
                 val state = homeViewModel.state.collectAsStateWithLifecycle()
