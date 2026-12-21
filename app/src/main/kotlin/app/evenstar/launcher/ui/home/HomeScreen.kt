@@ -44,7 +44,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
 import app.evenstar.domain.common.AppKey
+import app.evenstar.domain.common.EvenstarRules
 import app.evenstar.launcher.R
 import app.evenstar.launcher.ui.theme.EvenstarDimens
 import app.evenstar.launcher.ui.theme.EvenstarIcons
@@ -58,8 +60,11 @@ data class HomeActions(
     val onManageFavorites: () -> Unit,
     val onDoneEditing: () -> Unit,
     val onRemoveFavorite: (AppKey) -> Unit,
-    /** Hauteur (dp) laissée aux favoris et échelle du texte. */
+    /** Hauteur (dp) sous l'heure et échelle du texte. */
     val onFavoritesArea: (Float, Float) -> Unit,
+    val onDockClick: (AppKey) -> Unit,
+    val onFrequentClick: (AppKey) -> Unit,
+    val onAddFavorite: (AppKey) -> Unit,
     // Debug seulement : appui long sur l'heure → menu développeur.
     val onSimulateCrash: (() -> Unit)? = null
 )
@@ -92,7 +97,8 @@ fun HomeScreen(
             Modifier.fillMaxSize().safeDrawingPadding().padding(
                 start = EvenstarDimens.ScreenHorizontal,
                 end = EvenstarDimens.ScreenHorizontal,
-                top = if (compact) EvenstarDimens.ScreenTopCompact else EvenstarDimens.ScreenTop
+                top = if (compact) EvenstarDimens.ScreenTopCompact else EvenstarDimens.ScreenTop,
+                bottom = EvenstarDimens.ScreenBottom
             )
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -118,22 +124,30 @@ fun HomeScreen(
                     }
                 }
             }
+            // Zone mesurée : favoris, fréquentes, « Toutes les apps » et dock. Les rangées fixes ont
+            // les hauteurs d'EvenstarRules, que le domaine retire pour compter les favoris.
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val height = maxHeight.value
                 val fontScale = LocalDensity.current.fontScale
                 LaunchedEffect(height, fontScale) { actions.onFavoritesArea(height, fontScale) }
-                FavoritesColumn(
-                    state.favorites,
-                    state.hiddenFavoriteCount,
-                    editing,
-                    onClick = actions.onFavoriteClick,
-                    onRemove = actions.onRemoveFavorite,
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(bottom = EvenstarDimens.FavoritesBottom)
-                )
+                Column(Modifier.align(Alignment.BottomStart)) {
+                    FavoritesColumn(
+                        state.favorites,
+                        state.hiddenFavoriteCount,
+                        editing,
+                        onClick = actions.onFavoriteClick,
+                        onRemove = actions.onRemoveFavorite
+                    )
+                    FrequentRow(state.frequent, actions.onFrequentClick, actions.onAddFavorite)
+                    AllAppsButton(
+                        actions.onOpenDrawer,
+                        Modifier
+                            .height(EvenstarRules.ALL_APPS_ROW_HEIGHT_DP.dp)
+                            .align(Alignment.CenterHorizontally)
+                    )
+                    state.dock?.let { Dock(it, actions.onDockClick) }
+                }
             }
-            AllAppsButton(actions.onOpenDrawer, Modifier.align(Alignment.CenterHorizontally))
         }
     }
 }

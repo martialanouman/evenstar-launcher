@@ -23,7 +23,8 @@ class ObserveHomeLayoutTest {
     private val b = InstalledApp(AppKey("pkg.b", "Main", UserProfileKind.PERSONAL), "B")
     private val favorites = InMemoryFavoriteStore()
     private val events = InMemoryLaunchEventStore()
-    private val observe = ObserveHomeLayout(FakeAppCatalog(listOf(a, b)), favorites, events, clock)
+    private val observe =
+        ObserveHomeLayout(FakeAppCatalog(listOf(a, b)), favorites, events, clock) { emptyMap() }
 
     @Test
     fun `layout counts only launches within the usage window`() = runTest {

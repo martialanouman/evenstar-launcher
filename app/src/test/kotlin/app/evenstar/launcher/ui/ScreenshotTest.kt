@@ -23,6 +23,7 @@ import app.evenstar.domain.drawer.BuildDrawerSections
 import app.evenstar.domain.favorites.Favorite
 import app.evenstar.domain.home.ComputeFavoriteCapacity
 import app.evenstar.domain.home.ComputeHomeLayout
+import app.evenstar.domain.home.DockRole
 import app.evenstar.domain.home.HomeInput
 import app.evenstar.domain.home.SortAndSizeFavorites
 import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
@@ -140,20 +141,30 @@ class ScreenshotTest {
     @Composable
     private fun Home(editing: Boolean = false) {
         var area by remember { mutableStateOf(0f to 1f) }
-        val apps = FAVORITE_USES.keys.map {
+        val apps = (FAVORITE_USES.keys + DOCK_APPS.values + FREQUENT_USES.keys).map {
             InstalledApp(AppKey("pkg.$it", "Main", UserProfileKind.PERSONAL), it)
         }
+        val favorites = apps.filter { it.label in FAVORITE_USES }
         val layout = ComputeHomeLayout(ComputeFavoriteCapacity(), SortAndSizeFavorites())(
             HomeInput(
                 installed = apps,
-                favorites = apps.map { Favorite(it.key, DEFAULT_PROFILE_ID, Instant.EPOCH) },
-                scores = UsageScores(apps.associate { it.key to FAVORITE_USES.getValue(it.label) }),
+                favorites = favorites.map { Favorite(it.key, DEFAULT_PROFILE_ID, Instant.EPOCH) },
+                scores = UsageScores(
+                    apps.associate { it.key to (FAVORITE_USES + FREQUENT_USES)[it.label].orZero() }
+                ),
                 availableHeightDp = area.first,
-                fontScale = area.second
+                fontScale = area.second,
+                dockPackages = DOCK_APPS.mapValues { "pkg.${it.value}" }
             )
         )
         HomeScreen(
-            HomeUiState(LocalTime.of(9, 15), layout.favorites, layout.hiddenFavoriteCount),
+            HomeUiState(
+                LocalTime.of(9, 15),
+                layout.favorites,
+                layout.hiddenFavoriteCount,
+                layout.frequent,
+                layout.dock
+            ),
             editing,
             HomeActions(
                 onOpenDrawer = {},
@@ -161,7 +172,10 @@ class ScreenshotTest {
                 onManageFavorites = {},
                 onDoneEditing = {},
                 onRemoveFavorite = {},
-                onFavoritesArea = { height, scale -> area = height to scale }
+                onFavoritesArea = { height, scale -> area = height to scale },
+                onDockClick = {},
+                onFrequentClick = {},
+                onAddFavorite = {}
             )
         )
     }
@@ -176,6 +190,15 @@ class ScreenshotTest {
             "Photos" to 2,
             "Banque" to 0
         )
+        val FREQUENT_USES = mapOf("Météo" to 9, "Podcasts" to 4)
+        val DOCK_APPS = mapOf(
+            DockRole.PHONE to "Téléphone",
+            DockRole.MESSAGES to "Messages",
+            DockRole.CAMERA to "Appareil photo",
+            DockRole.BROWSER to "Chrome"
+        )
+
+        fun Int?.orZero() = this ?: 0
 
         // Fond neutre à la place du fond d'écran du téléphone.
         val WALLPAPER_STAND_IN = Color(0xFF0E0F12)

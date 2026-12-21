@@ -1,7 +1,11 @@
 package app.evenstar.domain.home
 
-data class HomeLayout(val favorites: List<SizedFavorite>, val hiddenFavoriteCount: Int) {
-    companion object {
-        val EMPTY = HomeLayout(emptyList(), 0)
-    }
-}
+import app.evenstar.domain.apps.InstalledApp
+
+data class HomeLayout(
+    val favorites: List<SizedFavorite>,
+    val hiddenFavoriteCount: Int,
+    val frequent: List<InstalledApp>,
+    /** null : dock masqué. */
+    val dock: List<DockApp>?
+)

@@ -10,6 +10,7 @@ import app.evenstar.domain.fakes.FakeClock
 import app.evenstar.domain.fakes.InMemoryFavoriteStore
 import app.evenstar.domain.fakes.InMemoryLaunchEventStore
 import app.evenstar.domain.fakes.RecordingAppLauncher
+import app.evenstar.domain.favorites.AddFavorite
 import app.evenstar.domain.favorites.RemoveFavorite
 import app.evenstar.domain.home.ObserveHomeLayout
 import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
@@ -50,9 +51,10 @@ class HomeViewModelTest {
         return HomeViewModel(
             clock,
             PurgeOldLaunchEvents(events, clock),
-            ObserveHomeLayout(catalog, favorites, events, clock),
+            ObserveHomeLayout(catalog, favorites, events, clock) { emptyMap() },
             catalog,
             LaunchApp(launcher, events, clock),
+            AddFavorite(favorites, clock),
             removeFavorite
         )
     }
@@ -111,10 +113,34 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `tapping favorite launches with FAVORITE origin`() {
-        vm().onFavoriteClick(a.key)
+    fun `each home row launches with its origin`() {
+        val vm = vm()
 
-        assertEquals(listOf(a.key to LaunchOrigin.FAVORITE), launcher.launched)
+        vm.onFavoriteClick(a.key)
+        vm.onDockClick(a.key)
+        vm.onFrequentClick(b.key)
+
+        assertEquals(
+            listOf(
+                a.key to LaunchOrigin.FAVORITE,
+                a.key to LaunchOrigin.DOCK,
+                b.key to LaunchOrigin.FREQUENT
+            ),
+            launcher.launched
+        )
+    }
+
+    @Test
+    fun `frequent app can become a favorite`() = runTest {
+        events.record(LaunchEvent(b.key, now))
+        val vm = vm()
+        assertEquals(listOf(b), vm.state.first { it.frequent.isNotEmpty() }.frequent)
+
+        vm.onAddFavorite(b.key)
+
+        val state = vm.state.first { it.favorites.isNotEmpty() }
+        assertEquals(listOf(b), state.favorites.map { it.app })
+        assertEquals(emptyList<InstalledApp>(), state.frequent)
     }
 
     @Test

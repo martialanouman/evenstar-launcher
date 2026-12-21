@@ -8,7 +8,9 @@ import app.evenstar.domain.apps.LaunchApp
 import app.evenstar.domain.apps.LaunchOrigin
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.Clock
+import app.evenstar.domain.favorites.AddFavorite
 import app.evenstar.domain.favorites.RemoveFavorite
+import app.evenstar.domain.home.DockApp
 import app.evenstar.domain.home.HomeLayout
 import app.evenstar.domain.home.ObserveHomeLayout
 import app.evenstar.domain.home.SizedFavorite
@@ -28,7 +30,10 @@ import kotlinx.coroutines.launch
 data class HomeUiState(
     val time: LocalTime,
     val favorites: List<SizedFavorite> = emptyList(),
-    val hiddenFavoriteCount: Int = 0
+    val hiddenFavoriteCount: Int = 0,
+    val frequent: List<InstalledApp> = emptyList(),
+    /** null : dock masqué. */
+    val dock: List<DockApp>? = null
 )
 
 class HomeViewModel(
@@ -37,6 +42,7 @@ class HomeViewModel(
     observeHomeLayout: ObserveHomeLayout,
     catalog: AppCatalog,
     private val launchApp: LaunchApp,
+    private val addFavorite: AddFavorite,
     private val removeFavorite: RemoveFavorite
 ) : ViewModel() {
     private val favoritesHeightDp = MutableStateFlow(0f)
@@ -87,19 +93,31 @@ class HomeViewModel(
         fontScale.value = scale
     }
 
-    fun onFavoriteClick(key: AppKey) {
-        viewModelScope.launch { launchApp(key, LaunchOrigin.FAVORITE) }
+    fun onFavoriteClick(key: AppKey) = launch(key, LaunchOrigin.FAVORITE)
+
+    fun onDockClick(key: AppKey) = launch(key, LaunchOrigin.DOCK)
+
+    fun onFrequentClick(key: AppKey) = launch(key, LaunchOrigin.FREQUENT)
+
+    fun onAddFavorite(key: AppKey) {
+        viewModelScope.launch { addFavorite(key) }
     }
 
     fun onRemoveFavorite(key: AppKey) = removeFavorite(key)
 
     fun onUndoRemove() = removeFavorite.undo()
 
+    private fun launch(key: AppKey, origin: LaunchOrigin) {
+        viewModelScope.launch { launchApp(key, origin) }
+    }
+
     private fun uiState(time: LocalTime, layout: HomeLayout, pending: AppKey?) = HomeUiState(
         time,
         // Retiré à l'écran tout de suite ; « Annuler » le fait revenir.
         layout.favorites.filterNot { it.app.key == pending },
-        layout.hiddenFavoriteCount
+        layout.hiddenFavoriteCount,
+        layout.frequent,
+        layout.dock
     )
 
     private fun currentTime() =
