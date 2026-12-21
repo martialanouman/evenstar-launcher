@@ -1,6 +1,6 @@
 package app.evenstar.launcher.ui.home
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.EvenstarRules
 import app.evenstar.domain.home.SizedFavorite
@@ -36,6 +37,7 @@ fun FavoritesColumn(
     hiddenCount: Int,
     editing: Boolean,
     onClick: (AppKey) -> Unit,
+    onLongPress: (InstalledApp) -> Unit,
     onRemove: (AppKey) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -78,7 +80,10 @@ fun FavoritesColumn(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = rowHeight)
-                        .clickable { onClick(favorite.app.key) }
+                        .combinedClickable(
+                            onLongClickLabel = stringResource(R.string.more_actions),
+                            onLongClick = { onLongPress(favorite.app) }
+                        ) { onClick(favorite.app.key) }
                         .wrapContentHeight(Alignment.CenterVertically)
                 )
                 if (editing) {

@@ -2,7 +2,7 @@ package app.evenstar.launcher.ui.drawer
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,10 +50,12 @@ fun DrawerScreen(
     modifier: Modifier = Modifier,
     favorites: Set<AppKey> = emptySet(),
     // null : pas d'étoile (écran de secours).
-    onToggleFavorite: ((AppKey) -> Unit)? = null
+    onToggleFavorite: ((AppKey) -> Unit)? = null,
+    // null : pas de menu (écran de secours).
+    onLongPress: ((InstalledApp) -> Unit)? = null
 ) {
     val row: @Composable (InstalledApp) -> Unit = { app ->
-        AppRow(app, app.key in favorites, onAppClick, onToggleFavorite)
+        AppRow(app, app.key in favorites, onAppClick, onToggleFavorite, onLongPress)
     }
     if (onClose != null) BackHandler(onBack = onClose)
     val colors = MaterialTheme.colorScheme
@@ -159,7 +161,8 @@ private fun AppRow(
     app: InstalledApp,
     favorite: Boolean,
     onAppClick: (AppKey) -> Unit,
-    onToggleFavorite: ((AppKey) -> Unit)?
+    onToggleFavorite: ((AppKey) -> Unit)?,
+    onLongPress: ((InstalledApp) -> Unit)?
 ) {
     val colors = MaterialTheme.colorScheme
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -171,7 +174,10 @@ private fun AppRow(
             modifier = Modifier
                 .weight(1f)
                 .heightIn(min = EvenstarDimens.TouchTarget)
-                .clickable { onAppClick(app.key) }
+                .combinedClickable(
+                    onLongClickLabel = onLongPress?.let { stringResource(R.string.more_actions) },
+                    onLongClick = onLongPress?.let { { it(app) } }
+                ) { onAppClick(app.key) }
                 .wrapContentHeight(Alignment.CenterVertically)
         )
         if (onToggleFavorite != null) {

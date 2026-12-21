@@ -13,14 +13,19 @@ private val Dark = darkColorScheme(
     onSurfaceVariant = Color(0xFFA0A3AB),
     primary = Color(0xFFF0B94F),
     // Accent lisible sur une surface inversée (bandeau « Annuler »).
-    inversePrimary = Color(0xFF8A5A00)
+    inversePrimary = Color(0xFF8A5A00),
+    // Feuille d'appui long et ses séparateurs.
+    surfaceContainerHigh = Color(0xFF1A1B21),
+    surfaceVariant = Color(0x14FFFFFF)
 )
 
 private val Light = lightColorScheme(
     onBackground = Color(0xFF16171A),
     onSurfaceVariant = Color(0xFF575A63),
     primary = Color(0xFF8A5A00),
-    inversePrimary = Color(0xFFF0B94F)
+    inversePrimary = Color(0xFFF0B94F),
+    surfaceContainerHigh = Color(0xFFFFFFFF),
+    surfaceVariant = Color(0x0F000000)
 )
 
 @Composable
