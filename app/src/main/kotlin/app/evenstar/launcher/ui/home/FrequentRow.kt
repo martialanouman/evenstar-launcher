@@ -1,6 +1,6 @@
 package app.evenstar.launcher.ui.home
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -33,6 +33,7 @@ import app.evenstar.launcher.ui.theme.EvenstarIcons
 fun FrequentRow(
     apps: List<InstalledApp>,
     onClick: (AppKey) -> Unit,
+    onLongPress: (InstalledApp) -> Unit,
     onAddFavorite: (AppKey) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -76,7 +77,10 @@ fun FrequentRow(
                     fontSize = EvenstarDimens.ChipTextSize,
                     modifier = Modifier
                         .fillMaxHeight()
-                        .clickable { onClick(app.key) }
+                        .combinedClickable(
+                            onLongClickLabel = stringResource(R.string.more_actions),
+                            onLongClick = { onLongPress(app) }
+                        ) { onClick(app.key) }
                         .padding(start = EvenstarDimens.ChipStart)
                         .wrapContentHeight(Alignment.CenterVertically)
                 )

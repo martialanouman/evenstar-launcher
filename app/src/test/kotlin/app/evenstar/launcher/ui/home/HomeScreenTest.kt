@@ -1,6 +1,7 @@
 package app.evenstar.launcher.ui.home
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -33,6 +34,7 @@ class HomeScreenTest {
     private val docked = mutableListOf<AppKey>()
     private val frequent = mutableListOf<AppKey>()
     private val promoted = mutableListOf<AppKey>()
+    private val pressed = mutableListOf<String>()
 
     private fun app(label: String) =
         InstalledApp(AppKey("pkg.$label", "Main", UserProfileKind.PERSONAL), label)
@@ -46,7 +48,8 @@ class HomeScreenTest {
         onFavoritesArea = { _, _ -> },
         onDockClick = { docked += it },
         onFrequentClick = { frequent += it },
-        onAddFavorite = { promoted += it }
+        onAddFavorite = { promoted += it },
+        onLongPress = { pressed += it.label }
     )
 
     private fun show(state: HomeUiState = HomeUiState(LocalTime.NOON), editing: Boolean = false) =
@@ -138,5 +141,21 @@ class HomeScreenTest {
         assertEquals(listOf(phone.key), docked)
         assertEquals(listOf(notes.key), frequent)
         assertEquals(listOf(notes.key), promoted)
+    }
+
+    @Test
+    fun `long press on favorite, frequent and dock reports the app`() {
+        show(
+            withFavorites(1).copy(
+                frequent = listOf(app("Notes")),
+                dock = listOf(DockApp(DockRole.PHONE, app("Téléphone")))
+            )
+        )
+
+        compose.onNodeWithText("App 1").performTouchInput { longClick() }
+        compose.onNodeWithText("Notes").performTouchInput { longClick() }
+        compose.onNodeWithContentDescription("Téléphone").performTouchInput { longClick() }
+
+        assertEquals(listOf("App 1", "Notes", "Téléphone"), pressed)
     }
 }

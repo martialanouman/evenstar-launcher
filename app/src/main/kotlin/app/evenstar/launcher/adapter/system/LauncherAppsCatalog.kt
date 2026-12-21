@@ -1,6 +1,7 @@
 package app.evenstar.launcher.adapter.system
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
 import android.os.Handler
 import android.os.Looper
@@ -47,7 +48,8 @@ class LauncherAppsCatalog(
                             info.componentName.className,
                             profiles.kindOf(user)
                         ),
-                        info.label.toString()
+                        info.label.toString(),
+                        isSystem = info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0
                     )
                 }
             }

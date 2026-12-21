@@ -31,6 +31,9 @@ import app.evenstar.launcher.ui.home.HomeViewModel
 import app.evenstar.launcher.ui.home.Overlay
 import app.evenstar.launcher.ui.home.UndoToast
 import app.evenstar.launcher.ui.home.wallpaperSupportsDarkText
+import app.evenstar.launcher.ui.longpress.LongPressActions
+import app.evenstar.launcher.ui.longpress.LongPressSheet
+import app.evenstar.launcher.ui.longpress.LongPressViewModel
 import app.evenstar.launcher.ui.safety.SafeModeScreen
 import app.evenstar.launcher.ui.theme.EvenstarDimens
 import app.evenstar.launcher.ui.theme.EvenstarTheme
@@ -65,6 +68,21 @@ class MainActivity : ComponentActivity() {
                     container.addFavorite,
                     container.removeFavorite,
                     container.buildDrawerSections
+                )
+            }
+        }
+    }
+
+    private val longPressViewModel: LongPressViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                LongPressViewModel(
+                    container.buildLongPressMenu,
+                    container.appShortcuts,
+                    container.addFavorite,
+                    container.removeFavorite,
+                    container.appUninstaller,
+                    container.appInfoOpener
                 )
             }
         }
@@ -125,9 +143,12 @@ class MainActivity : ComponentActivity() {
                             drawerViewModel::onAppClick,
                             homeViewModel::onCloseOverlay,
                             favorites = drawer.favorites,
-                            onToggleFavorite = drawerViewModel::onToggleFavorite
+                            onToggleFavorite = drawerViewModel::onToggleFavorite,
+                            onLongPress = longPressViewModel::onLongPress
                         )
                     }
+                    val longPress by longPressViewModel.state.collectAsStateWithLifecycle()
+                    longPress?.let { LongPressSheet(it, longPressActions) }
                     pendingRemoval?.let {
                         UndoToast(
                             it.label,
@@ -153,7 +174,18 @@ class MainActivity : ComponentActivity() {
             onDockClick = homeViewModel::onDockClick,
             onFrequentClick = homeViewModel::onFrequentClick,
             onAddFavorite = homeViewModel::onAddFavorite,
+            onLongPress = longPressViewModel::onLongPress,
             onSimulateCrash = if (BuildConfig.DEBUG) ::simulateCrash else null
+        )
+    }
+
+    private val longPressActions by lazy {
+        LongPressActions(
+            onDismiss = longPressViewModel::onDismiss,
+            onShortcut = longPressViewModel::onShortcut,
+            onToggleFavorite = longPressViewModel::onToggleFavorite,
+            onAppInfo = longPressViewModel::onAppInfo,
+            onUninstall = longPressViewModel::onUninstall
         )
     }
 
@@ -166,6 +198,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         homeViewModel.onCloseOverlay()
+        longPressViewModel.onDismiss()
     }
 
     private fun simulateCrash(): Unit = error("Plantage simulé depuis le menu développeur")

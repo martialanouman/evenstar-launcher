@@ -2,7 +2,7 @@ package app.evenstar.launcher.ui.home
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,18 +18,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.EvenstarRules
 import app.evenstar.domain.home.DockApp
 import app.evenstar.domain.home.DockRole
+import app.evenstar.launcher.R
 import app.evenstar.launcher.ui.theme.EvenstarDimens
 import app.evenstar.launcher.ui.theme.EvenstarIcons
 
 /** Téléphone, messages, appareil photo, navigateur ; centrés à écart fixe sur grand écran. */
 @Composable
-fun Dock(apps: List<DockApp>, onClick: (AppKey) -> Unit, modifier: Modifier = Modifier) {
+fun Dock(
+    apps: List<DockApp>,
+    onClick: (AppKey) -> Unit,
+    onLongPress: (InstalledApp) -> Unit,
+    modifier: Modifier = Modifier
+) {
     val colors = MaterialTheme.colorScheme
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val wide = maxWidth >= EvenstarDimens.WideWidth
@@ -60,7 +68,11 @@ fun Dock(apps: List<DockApp>, onClick: (AppKey) -> Unit, modifier: Modifier = Mo
                             ),
                             CircleShape
                         )
-                        .clickable(role = Role.Button) { onClick(dock.app.key) },
+                        .combinedClickable(
+                            role = Role.Button,
+                            onLongClickLabel = stringResource(R.string.more_actions),
+                            onLongClick = { onLongPress(dock.app) }
+                        ) { onClick(dock.app.key) },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(dock.role.icon, dock.app.label, tint = colors.onBackground)

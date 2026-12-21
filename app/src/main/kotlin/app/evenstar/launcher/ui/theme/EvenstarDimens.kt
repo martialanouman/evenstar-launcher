@@ -70,4 +70,21 @@ object EvenstarDimens {
     const val DRAWER_SCRIM_ALPHA = 0.75f
     const val TOP_SCRIM_ALPHA = 0.5f
     const val TEXT_SHADOW_ALPHA = 0.35f
+
+    // Feuille d'appui long (prototype).
+    const val SCRIM_ALPHA = 0.5f
+    const val SHEET_ANIMATION_MILLIS = 280
+    val SheetCorner = 26.dp
+    val SheetHorizontal = 24.dp
+    val SheetTop = 20.dp
+    val SheetBottom = 24.dp
+    val SheetHeaderBottom = 14.dp
+    val SheetHeaderGap = 14.dp
+    val SheetInitialBox = 44.dp
+    val SheetInitialCorner = 12.dp
+    val SheetInitialSize = 18.sp
+    val SheetTitleSize = 20.sp
+    val SheetDivider = 1.dp
+    val SheetRow = 52.dp
+    val SheetRowSize = 16.sp
 }

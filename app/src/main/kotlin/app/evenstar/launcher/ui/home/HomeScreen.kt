@@ -45,6 +45,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.EvenstarRules
 import app.evenstar.launcher.R
@@ -65,6 +66,7 @@ data class HomeActions(
     val onDockClick: (AppKey) -> Unit,
     val onFrequentClick: (AppKey) -> Unit,
     val onAddFavorite: (AppKey) -> Unit,
+    val onLongPress: (InstalledApp) -> Unit,
     // Debug seulement : appui long sur l'heure → menu développeur.
     val onSimulateCrash: (() -> Unit)? = null
 )
@@ -136,16 +138,22 @@ fun HomeScreen(
                         state.hiddenFavoriteCount,
                         editing,
                         onClick = actions.onFavoriteClick,
+                        onLongPress = actions.onLongPress,
                         onRemove = actions.onRemoveFavorite
                     )
-                    FrequentRow(state.frequent, actions.onFrequentClick, actions.onAddFavorite)
+                    FrequentRow(
+                        state.frequent,
+                        actions.onFrequentClick,
+                        actions.onLongPress,
+                        actions.onAddFavorite
+                    )
                     AllAppsButton(
                         actions.onOpenDrawer,
                         Modifier
                             .height(EvenstarRules.ALL_APPS_ROW_HEIGHT_DP.dp)
                             .align(Alignment.CenterHorizontally)
                     )
-                    state.dock?.let { Dock(it, actions.onDockClick) }
+                    state.dock?.let { Dock(it, actions.onDockClick, actions.onLongPress) }
                 }
             }
         }

@@ -16,7 +16,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
+import app.evenstar.domain.apps.AppShortcut
 import app.evenstar.domain.apps.InstalledApp
+import app.evenstar.domain.apps.LongPressMenu
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.UserProfileKind
 import app.evenstar.domain.drawer.BuildDrawerSections
@@ -32,6 +34,9 @@ import app.evenstar.launcher.ui.drawer.DrawerScreen
 import app.evenstar.launcher.ui.home.HomeActions
 import app.evenstar.launcher.ui.home.HomeScreen
 import app.evenstar.launcher.ui.home.HomeUiState
+import app.evenstar.launcher.ui.longpress.LongPressActions
+import app.evenstar.launcher.ui.longpress.LongPressSheet
+import app.evenstar.launcher.ui.longpress.LongPressUiState
 import app.evenstar.launcher.ui.safety.SafeModeScreen
 import app.evenstar.launcher.ui.theme.EvenstarTheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -96,6 +101,26 @@ class ScreenshotTest {
             favorites = setOf(withRecents.recents.first().key),
             onToggleFavorite = {}
         )
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp$DEVICE")
+    fun longPress() = capture("home_390x844_long_press") {
+        Box(Modifier.fillMaxSize()) {
+            Home()
+            val maps = InstalledApp(AppKey("pkg.Maps", "Main", UserProfileKind.PERSONAL), "Maps")
+            LongPressSheet(
+                LongPressUiState(
+                    maps,
+                    LongPressMenu(
+                        listOf("Domicile", "Travail").map { AppShortcut(it, it, maps.key) },
+                        isFavorite = true,
+                        canUninstall = true
+                    )
+                ),
+                LongPressActions({}, {}, {}, {}, {})
+            )
+        }
     }
 
     @Test
@@ -175,7 +200,8 @@ class ScreenshotTest {
                 onFavoritesArea = { height, scale -> area = height to scale },
                 onDockClick = {},
                 onFrequentClick = {},
-                onAddFavorite = {}
+                onAddFavorite = {},
+                onLongPress = {}
             )
         )
     }

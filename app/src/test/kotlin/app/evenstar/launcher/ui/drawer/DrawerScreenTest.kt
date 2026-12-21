@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -38,6 +39,7 @@ class DrawerScreenTest {
     private val clicked = mutableListOf<AppKey>()
     private val toggled = mutableListOf<AppKey>()
     private var closed = false
+    private val pressed = mutableListOf<AppKey>()
 
     private fun show() = compose.setContent {
         EvenstarTheme(dark = true) {
@@ -46,7 +48,8 @@ class DrawerScreenTest {
                 onAppClick = { clicked += it },
                 onClose = { closed = true },
                 favorites = setOf(app("Agenda 1").key),
-                onToggleFavorite = { toggled += it }
+                onToggleFavorite = { toggled += it },
+                onLongPress = { pressed += it.key }
             )
         }
     }
@@ -90,5 +93,14 @@ class DrawerScreenTest {
         compose.onNodeWithContentDescription("Ajouter Agenda 10 aux favoris").performClick()
 
         assertEquals(listOf(app("Agenda 1").key, app("Agenda 10").key), toggled)
+    }
+
+    @Test
+    fun `long press on an app reports it`() {
+        show()
+
+        compose.onNodeWithText("Zoom").performTouchInput { longClick() }
+
+        assertEquals(listOf(app("Zoom").key), pressed)
     }
 }

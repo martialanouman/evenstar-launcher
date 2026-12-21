@@ -2,7 +2,11 @@ package app.evenstar.launcher.di
 
 import android.content.Context
 import app.evenstar.domain.apps.AppCatalog
+import app.evenstar.domain.apps.AppInfoOpener
 import app.evenstar.domain.apps.AppLauncher
+import app.evenstar.domain.apps.AppShortcuts
+import app.evenstar.domain.apps.AppUninstaller
+import app.evenstar.domain.apps.BuildLongPressMenu
 import app.evenstar.domain.apps.CleanUpUninstalledApp
 import app.evenstar.domain.apps.LaunchApp
 import app.evenstar.domain.apps.PackageCleaner
@@ -21,8 +25,12 @@ import app.evenstar.launcher.adapter.persistence.room.RoomFavoriteStore
 import app.evenstar.launcher.adapter.persistence.room.RoomLaunchEventStore
 import app.evenstar.launcher.adapter.safety.SharedPrefsCrashLog
 import app.evenstar.launcher.adapter.system.DefaultDockResolver
+import app.evenstar.launcher.adapter.system.IntentUninstaller
 import app.evenstar.launcher.adapter.system.LauncherAppsCatalog
+import app.evenstar.launcher.adapter.system.LauncherAppsInfoOpener
 import app.evenstar.launcher.adapter.system.LauncherAppsLauncher
+import app.evenstar.launcher.adapter.system.LauncherAppsShortcuts
+import app.evenstar.launcher.adapter.system.RoleManagerHomeRole
 import app.evenstar.launcher.adapter.system.SystemClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +60,11 @@ class AppContainer(context: Context) {
     private val cleanUpUninstalledApp =
         CleanUpUninstalledApp(PackageCleaner(launchEvents::deleteFor), favorites)
     val buildDrawerSections = BuildDrawerSections()
+    val appShortcuts: AppShortcuts = LauncherAppsShortcuts(context)
+    val buildLongPressMenu =
+        BuildLongPressMenu(appShortcuts, RoleManagerHomeRole(context), favorites)
+    val appUninstaller: AppUninstaller = IntentUninstaller(context)
+    val appInfoOpener: AppInfoOpener = LauncherAppsInfoOpener(context)
     val crashLoopDetector = CrashLoopDetector(SharedPrefsCrashLog(context), clock)
 
     init {
