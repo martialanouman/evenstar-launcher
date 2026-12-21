@@ -19,6 +19,7 @@ import app.evenstar.domain.drawer.BuildDrawerSections
 import app.evenstar.launcher.ui.drawer.DrawerScreen
 import app.evenstar.launcher.ui.home.HomeScreen
 import app.evenstar.launcher.ui.home.HomeUiState
+import app.evenstar.launcher.ui.safety.SafeModeScreen
 import app.evenstar.launcher.ui.theme.EvenstarTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.LocalTime
@@ -65,7 +66,17 @@ class ScreenshotTest {
     @Test
     @Config(qualifiers = "w390dp-h844dp$DEVICE")
     fun drawer() = capture("drawer_390x844") {
-        val apps = listOf(
+        DrawerScreen(sampleDrawer, onAppClick = {}, onClose = {})
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp$DEVICE")
+    fun safeMode() = capture("safe_mode_390x844") {
+        SafeModeScreen(sampleDrawer, onAppClick = {}, onHomeSettings = {}, onRetry = {})
+    }
+
+    private val sampleDrawer = BuildDrawerSections()(
+        listOf(
             "Agenda",
             "Appareil photo",
             "Banque",
@@ -74,9 +85,9 @@ class ScreenshotTest {
             "Éditeur",
             "1Password"
         )
-            .map { InstalledApp(AppKey("pkg.$it", "Main", UserProfileKind.PERSONAL), it) }
-        DrawerScreen(BuildDrawerSections()(apps, emptyList()), onAppClick = {}, onClose = {})
-    }
+            .map { InstalledApp(AppKey("pkg.$it", "Main", UserProfileKind.PERSONAL), it) },
+        emptyList()
+    )
 
     private fun capture(
         name: String,

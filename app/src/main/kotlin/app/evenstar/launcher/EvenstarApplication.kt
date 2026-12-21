@@ -2,6 +2,7 @@ package app.evenstar.launcher
 
 import android.app.Application
 import android.os.StrictMode
+import app.evenstar.launcher.adapter.safety.CrashHandler
 import app.evenstar.launcher.di.AppContainer
 
 class EvenstarApplication : Application() {
@@ -21,5 +22,6 @@ class EvenstarApplication : Application() {
             )
         }
         container = AppContainer(this)
+        CrashHandler.install(container.crashLoopDetector)
     }
 }

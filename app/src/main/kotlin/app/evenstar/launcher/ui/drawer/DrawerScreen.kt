@@ -44,10 +44,11 @@ import kotlinx.coroutines.launch
 fun DrawerScreen(
     content: DrawerContent,
     onAppClick: (AppKey) -> Unit,
-    onClose: () -> Unit,
+    // null : pas de retour possible (écran de secours).
+    onClose: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
-    BackHandler(onBack = onClose)
+    if (onClose != null) BackHandler(onBack = onClose)
     val colors = MaterialTheme.colorScheme
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -77,18 +78,20 @@ fun DrawerScreen(
             .safeDrawingPadding()
     ) {
         Column(Modifier.padding(start = EvenstarDimens.DrawerStart)) {
-            IconButton(
-                onClick = onClose,
-                modifier = Modifier.size(
-                    EvenstarDimens.BackButtonWidth,
-                    EvenstarDimens.BackButtonHeight
-                )
-            ) {
-                Icon(
-                    EvenstarIcons.ChevronLeft,
-                    stringResource(R.string.back_to_home),
-                    tint = colors.onBackground
-                )
+            if (onClose != null) {
+                IconButton(
+                    onClick = onClose,
+                    modifier = Modifier.size(
+                        EvenstarDimens.BackButtonWidth,
+                        EvenstarDimens.BackButtonHeight
+                    )
+                ) {
+                    Icon(
+                        EvenstarIcons.ChevronLeft,
+                        stringResource(R.string.back_to_home),
+                        tint = colors.onBackground
+                    )
+                }
             }
             LazyColumn(
                 state = listState,

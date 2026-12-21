@@ -2,6 +2,7 @@ package app.evenstar.launcher
 
 import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -14,6 +15,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -23,6 +26,7 @@ import app.evenstar.launcher.ui.home.HomeScreen
 import app.evenstar.launcher.ui.home.HomeViewModel
 import app.evenstar.launcher.ui.home.Overlay
 import app.evenstar.launcher.ui.home.wallpaperSupportsDarkText
+import app.evenstar.launcher.ui.safety.SafeModeScreen
 import app.evenstar.launcher.ui.theme.EvenstarDimens
 import app.evenstar.launcher.ui.theme.EvenstarTheme
 
@@ -45,14 +49,30 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private var safeMode by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        safeMode = container.crashLoopDetector.shouldEnterSafeMode()
         enableEdgeToEdge()
         setContent {
             // Texte clair sur fond sombre et inversement, d'après le fond d'écran (pas le thème système).
             EvenstarTheme(dark = !wallpaperSupportsDarkText()) {
                 // Le retour arrière ne quitte jamais l'accueil.
                 BackHandler {}
+                if (safeMode) {
+                    val drawer by drawerViewModel.state.collectAsStateWithLifecycle()
+                    SafeModeScreen(
+                        drawer.content,
+                        drawerViewModel::onAppClick,
+                        onHomeSettings = { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) },
+                        onRetry = {
+                            container.crashLoopDetector.reset()
+                            safeMode = false
+                        }
+                    )
+                    return@EvenstarTheme
+                }
                 val home by homeViewModel.state.collectAsStateWithLifecycle()
                 val overlay by homeViewModel.overlay.collectAsStateWithLifecycle()
                 Box {
@@ -62,7 +82,11 @@ class MainActivity : ComponentActivity() {
                         enter = fadeIn(tween(EvenstarDimens.DRAWER_ANIMATION_MILLIS)),
                         exit = fadeOut(tween(EvenstarDimens.DRAWER_ANIMATION_MILLIS))
                     ) {
-                        HomeScreen(home, onOpenDrawer = homeViewModel::onOpenDrawer)
+                        HomeScreen(
+                            home,
+                            onOpenDrawer = homeViewModel::onOpenDrawer,
+                            onSimulateCrash = if (BuildConfig.DEBUG) ::simulateCrash else null
+                        )
                     }
                     AnimatedVisibility(
                         visible = overlay == Overlay.Drawer,
@@ -90,6 +114,8 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         homeViewModel.onCloseOverlay()
     }
+
+    private fun simulateCrash(): Unit = error("Plantage simulé depuis le menu développeur")
 
     private companion object {
         // Le tiroir part d'un dixième de sa hauteur sous sa place finale.
