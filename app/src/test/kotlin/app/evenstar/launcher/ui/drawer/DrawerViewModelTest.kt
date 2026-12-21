@@ -1,12 +1,18 @@
 package app.evenstar.launcher.ui.drawer
 
 import app.evenstar.domain.apps.InstalledApp
+import app.evenstar.domain.apps.LaunchApp
 import app.evenstar.domain.apps.LaunchOrigin
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.UserProfileKind
 import app.evenstar.domain.drawer.BuildDrawerSections
 import app.evenstar.domain.fakes.FakeAppCatalog
+import app.evenstar.domain.fakes.FakeClock
+import app.evenstar.domain.fakes.InMemoryLaunchEventStore
 import app.evenstar.domain.fakes.RecordingAppLauncher
+import app.evenstar.domain.usage.LaunchEvent
+import java.time.Duration
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -21,7 +27,11 @@ import org.junit.Test
 class DrawerViewModelTest {
     private val catalog = FakeAppCatalog()
     private val launcher = RecordingAppLauncher()
-    private val vm by lazy { DrawerViewModel(catalog, launcher, BuildDrawerSections()) }
+    private val clock = FakeClock(Instant.parse("2026-12-21T10:00:00Z"))
+    private val store = InMemoryLaunchEventStore()
+    private val vm by lazy {
+        DrawerViewModel(catalog, store, LaunchApp(launcher, store, clock), BuildDrawerSections())
+    }
 
     private fun app(label: String) =
         InstalledApp(AppKey("pkg.$label", "Main", UserProfileKind.PERSONAL), label)
@@ -57,11 +67,40 @@ class DrawerViewModelTest {
     }
 
     @Test
-    fun `click launches with DRAWER origin`() {
+    fun `click launches with DRAWER origin and records it`() {
         val key = app("Notes").key
 
         vm.onAppClick(key)
 
         assertEquals(listOf(key to LaunchOrigin.DRAWER), launcher.launched)
+        assertEquals(listOf(LaunchEvent(key, clock.now())), store.events.value)
+    }
+
+    @Test
+    fun `recents show last opened apps newest first`() = runTest {
+        catalog.apps.value = listOf(app("Agenda"), app("Notes"), app("Zoom"))
+        vm.onAppClick(app("Notes").key)
+        clock.advanceBy(Duration.ofSeconds(1))
+        vm.onAppClick(app("Zoom").key)
+
+        val state = vm.state.first { it.content.recents.size == 2 }
+
+        assertEquals(listOf("Zoom", "Notes"), state.content.recents.map { it.label })
+    }
+
+    @Test
+    fun `uninstalled app disappears from recents`() = runTest {
+        catalog.apps.value = listOf(app("Agenda"), app("Notes"))
+        vm.onAppClick(app("Notes").key)
+        vm.state.first { it.content.recents.isNotEmpty() }
+
+        catalog.apps.value = listOf(app("Agenda"))
+
+        assertEquals(
+            emptyList<InstalledApp>(),
+            vm.state.first {
+                it.content.sections.size == 1
+            }.content.recents
+        )
     }
 }

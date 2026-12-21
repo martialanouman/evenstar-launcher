@@ -13,6 +13,9 @@ import androidx.test.core.app.ApplicationProvider
 import app.evenstar.domain.common.UserProfileKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -75,6 +78,20 @@ class LauncherAppsCatalogTest {
         shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals(listOf("app.agenda"), catalog.apps.value.map { it.key.packageName })
+    }
+
+    @Test
+    fun `reports removed packages`() {
+        val catalog = catalog()
+        val removed = mutableListOf<String>()
+        val collector = CoroutineScope(Dispatchers.Unconfined)
+        collector.launch { catalog.removedPackages.toList(removed) }
+
+        shadowOf(launcherApps).notifyPackageRemoved("app.notes")
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(listOf("app.notes"), removed)
+        collector.cancel()
     }
 
     // LauncherActivityInfo n'a pas de constructeur public : même méthode que les tests de Robolectric (API 36+).

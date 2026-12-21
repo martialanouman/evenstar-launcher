@@ -7,10 +7,13 @@ import android.os.Looper
 import android.os.UserHandle
 import app.evenstar.domain.apps.AppCatalog
 import app.evenstar.domain.apps.InstalledApp
+import app.evenstar.domain.apps.PackageEvents
 import app.evenstar.domain.common.AppKey
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -20,11 +23,14 @@ class LauncherAppsCatalog(
     context: Context,
     private val scope: CoroutineScope,
     private val io: CoroutineDispatcher = Dispatchers.IO
-) : AppCatalog {
+) : AppCatalog,
+    PackageEvents {
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val profiles = UserProfileMapper(launcherApps)
     private val _apps = MutableStateFlow<List<InstalledApp>>(emptyList())
     override val apps: StateFlow<List<InstalledApp>> = _apps
+    private val _removedPackages = MutableSharedFlow<String>(extraBufferCapacity = REMOVED_BUFFER)
+    override val removedPackages: Flow<String> = _removedPackages
 
     init {
         launcherApps.registerCallback(Callback(), Handler(Looper.getMainLooper()))
@@ -50,6 +56,7 @@ class LauncherAppsCatalog(
 
     private inner class Callback : LauncherApps.Callback() {
         override fun onPackageRemoved(packageName: String, user: UserHandle) {
+            _removedPackages.tryEmit(packageName)
             val kind = profiles.kindOf(user)
             _apps.update { apps ->
                 apps.filterNot {
@@ -74,5 +81,10 @@ class LauncherAppsCatalog(
             user: UserHandle,
             replacing: Boolean
         ) = reload()
+    }
+
+    private companion object {
+        // Désinstallations en rafale (rare) gardées le temps que le nettoyage les lise.
+        const val REMOVED_BUFFER = 16
     }
 }

@@ -29,9 +29,10 @@ class DrawerScreenTest {
     private fun app(label: String) =
         InstalledApp(AppKey("pkg.$label", "Main", UserProfileKind.PERSONAL), label)
 
-    // Assez d'apps en « A » pour que « Éditeur » soit hors écran au départ.
+    // Assez d'apps en « A » pour que « Éditeur » soit hors écran au départ ; des récents en tête
+    // décalent la position de chaque lettre.
     private val apps = (1..40).map { app("Agenda $it") } + app("Éditeur") + app("Zoom")
-    private val content = BuildDrawerSections()(apps, emptyList())
+    private val content = BuildDrawerSections()(apps, listOf(app("Zoom").key, app("Agenda 2").key))
 
     private val clicked = mutableListOf<AppKey>()
     private var closed = false

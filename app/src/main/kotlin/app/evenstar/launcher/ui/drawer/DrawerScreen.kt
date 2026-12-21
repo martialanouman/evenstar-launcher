@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.drawer.DrawerContent
 import app.evenstar.launcher.R
@@ -52,9 +53,9 @@ fun DrawerScreen(
     val colors = MaterialTheme.colorScheme
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    // Rang de chaque lettre dans la liste : un en-tête puis les apps de la section.
+    // Rang de chaque lettre dans la liste : récents d'abord, puis un en-tête et les apps par section.
     val letterIndex = remember(content) {
-        var index = 0
+        var index = if (content.recents.isEmpty()) 0 else 1 + content.recents.size
         content.sections.associate { section ->
             (section.letter to index).also {
                 index +=
@@ -97,33 +98,17 @@ fun DrawerScreen(
                 state = listState,
                 modifier = Modifier.padding(end = EvenstarDimens.RailWidth)
             ) {
+                if (content.recents.isNotEmpty()) {
+                    item(key = RECENTS_KEY) { SectionHeader(stringResource(R.string.recents)) }
+                    items(content.recents, key = { RECENTS_KEY + it.key }) { app ->
+                        AppRow(app, onAppClick)
+                    }
+                }
                 content.sections.forEach { section ->
-                    item(key = section.letter) {
-                        Text(
-                            section.letter.toString(),
-                            color = colors.primary,
-                            fontSize = EvenstarDimens.SectionLetterSize,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = EvenstarDimens.SectionLetterSpacing,
-                            modifier = Modifier.padding(
-                                top = EvenstarDimens.SectionLetterTop,
-                                bottom = EvenstarDimens.SectionLetterBottom
-                            )
-                        )
-                    }
-                    items(section.apps, key = { it.key.toString() }) { app ->
-                        Text(
-                            app.label,
-                            color = colors.onBackground,
-                            fontSize = EvenstarDimens.AppNameSize,
-                            letterSpacing = EvenstarDimens.AppNameSpacing,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = EvenstarDimens.TouchTarget)
-                                .clickable { onAppClick(app.key) }
-                                .wrapContentHeight(Alignment.CenterVertically)
-                        )
-                    }
+                    item(key = section.letter) { SectionHeader(section.letter.toString()) }
+                    items(section.apps, key = {
+                        it.key.toString()
+                    }) { app -> AppRow(app, onAppClick) }
                 }
             }
         }
@@ -146,6 +131,38 @@ fun DrawerScreen(
             )
         }
     }
+}
+
+private const val RECENTS_KEY = "recent:"
+
+@Composable
+private fun SectionHeader(title: String) {
+    Text(
+        title,
+        color = MaterialTheme.colorScheme.primary,
+        fontSize = EvenstarDimens.SectionLetterSize,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = EvenstarDimens.SectionLetterSpacing,
+        modifier = Modifier.padding(
+            top = EvenstarDimens.SectionLetterTop,
+            bottom = EvenstarDimens.SectionLetterBottom
+        )
+    )
+}
+
+@Composable
+private fun AppRow(app: InstalledApp, onAppClick: (AppKey) -> Unit) {
+    Text(
+        app.label,
+        color = MaterialTheme.colorScheme.onBackground,
+        fontSize = EvenstarDimens.AppNameSize,
+        letterSpacing = EvenstarDimens.AppNameSpacing,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = EvenstarDimens.TouchTarget)
+            .clickable { onAppClick(app.key) }
+            .wrapContentHeight(Alignment.CenterVertically)
+    )
 }
 
 @Composable

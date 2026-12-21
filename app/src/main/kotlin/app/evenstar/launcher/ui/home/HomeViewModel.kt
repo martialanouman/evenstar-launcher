@@ -3,6 +3,7 @@ package app.evenstar.launcher.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.evenstar.domain.common.Clock
+import app.evenstar.domain.usage.PurgeOldLaunchEvents
 import app.evenstar.launcher.ui.WhileUiSubscribed
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
@@ -12,10 +13,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class HomeUiState(val time: LocalTime)
 
-class HomeViewModel(private val clock: Clock) : ViewModel() {
+class HomeViewModel(
+    private val clock: Clock,
+    private val purgeOldLaunchEvents: PurgeOldLaunchEvents
+) : ViewModel() {
     val state: StateFlow<HomeUiState> = flow {
         while (true) {
             emit(currentState())
@@ -28,6 +33,11 @@ class HomeViewModel(private val clock: Clock) : ViewModel() {
 
     fun onOpenDrawer() {
         _overlay.value = Overlay.Drawer
+    }
+
+    /** Retour sur l'accueil. */
+    fun onResume() {
+        viewModelScope.launch { purgeOldLaunchEvents() }
     }
 
     fun onCloseOverlay() {
