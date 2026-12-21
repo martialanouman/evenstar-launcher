@@ -9,4 +9,12 @@
     <string name="choose_other_home">Choisir un autre écran d\'accueil</string>
     <string name="retry_evenstar">Réessayer Evenstar</string>
     <string name="simulate_crash">Simuler un plantage</string>
+    <string name="manage_favorites">Gérer les favoris</string>
+    <string name="done">Terminer</string>
+    <string name="favorites_caption">%1$d / %2$d favoris affichés, classés selon l\'usage</string>
+    <string name="no_favorites">Aucun favori pour l\'instant. Touche l\'étoile d\'une app dans le tiroir pour l\'ajouter ici.</string>
+    <string name="add_favorite">Ajouter %1$s aux favoris</string>
+    <string name="remove_favorite">Retirer %1$s des favoris</string>
+    <string name="favorite_removed">%1$s retiré des favoris</string>
+    <string name="undo">Annuler</string>
 </resources>

@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -35,14 +36,18 @@ class DrawerScreenTest {
     private val content = BuildDrawerSections()(apps, listOf(app("Zoom").key, app("Agenda 2").key))
 
     private val clicked = mutableListOf<AppKey>()
+    private val toggled = mutableListOf<AppKey>()
     private var closed = false
 
     private fun show() = compose.setContent {
         EvenstarTheme(dark = true) {
-            DrawerScreen(content, onAppClick = { clicked += it }, onClose = {
-                closed =
-                    true
-            })
+            DrawerScreen(
+                content,
+                onAppClick = { clicked += it },
+                onClose = { closed = true },
+                favorites = setOf(app("Agenda 1").key),
+                onToggleFavorite = { toggled += it }
+            )
         }
     }
 
@@ -75,5 +80,15 @@ class DrawerScreenTest {
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
 
         assertTrue(closed)
+    }
+
+    @Test
+    fun `star toggles favorite`() {
+        show()
+
+        compose.onNodeWithContentDescription("Retirer Agenda 1 des favoris").performClick()
+        compose.onNodeWithContentDescription("Ajouter Agenda 10 aux favoris").performClick()
+
+        assertEquals(listOf(app("Agenda 1").key, app("Agenda 10").key), toggled)
     }
 }

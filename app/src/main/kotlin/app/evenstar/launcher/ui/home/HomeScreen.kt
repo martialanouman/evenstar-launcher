@@ -1,10 +1,14 @@
 package app.evenstar.launcher.ui.home
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,10 +21,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,22 +44,36 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import app.evenstar.domain.common.AppKey
 import app.evenstar.launcher.R
 import app.evenstar.launcher.ui.theme.EvenstarDimens
 import app.evenstar.launcher.ui.theme.EvenstarIcons
 import app.evenstar.launcher.ui.theme.contrastColor
 import java.time.LocalTime
 
+/** Actions de l'accueil, regroupées pour garder `HomeScreen` lisible. */
+data class HomeActions(
+    val onOpenDrawer: () -> Unit,
+    val onFavoriteClick: (AppKey) -> Unit,
+    val onManageFavorites: () -> Unit,
+    val onDoneEditing: () -> Unit,
+    val onRemoveFavorite: (AppKey) -> Unit,
+    /** Hauteur (dp) laissée aux favoris et échelle du texte. */
+    val onFavoritesArea: (Float, Float) -> Unit,
+    // Debug seulement : appui long sur l'heure → menu développeur.
+    val onSimulateCrash: (() -> Unit)? = null
+)
+
 @Composable
 fun HomeScreen(
     state: HomeUiState,
-    onOpenDrawer: () -> Unit,
-    modifier: Modifier = Modifier,
-    // Debug seulement : appui long sur l'heure → menu développeur.
-    onSimulateCrash: (() -> Unit)? = null
+    editing: Boolean,
+    actions: HomeActions,
+    modifier: Modifier = Modifier
 ) {
+    if (editing) BackHandler(onBack = actions.onDoneEditing)
     val contrast = contrastColor()
-    BoxWithConstraints(modifier.fillMaxSize().swipeUp(onOpenDrawer)) {
+    BoxWithConstraints(modifier.fillMaxSize().swipeUp(actions.onOpenDrawer)) {
         val compact = maxHeight < EvenstarDimens.CompactHeight
         Box(
             Modifier
@@ -68,39 +88,85 @@ fun HomeScreen(
                     )
                 )
         )
-        Box(
-            Modifier.safeDrawingPadding().padding(
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding().padding(
                 start = EvenstarDimens.ScreenHorizontal,
                 end = EvenstarDimens.ScreenHorizontal,
                 top = if (compact) EvenstarDimens.ScreenTopCompact else EvenstarDimens.ScreenTop
             )
         ) {
-            var devMenu by remember { mutableStateOf(false) }
-            Clock(
-                time = state.time,
-                compact = compact,
-                shadowColor = contrast,
-                modifier = if (onSimulateCrash == null) {
-                    Modifier
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                ClockWithDevMenu(state.time, compact, contrast, actions.onSimulateCrash)
+                if (editing) {
+                    TextButton(onClick = actions.onDoneEditing) {
+                        Text(
+                            stringResource(R.string.done),
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 } else {
-                    Modifier.pointerInput(Unit) {
-                        detectTapGestures(onLongPress = { devMenu = true })
+                    IconButton(
+                        onClick = actions.onManageFavorites,
+                        modifier = Modifier.size(EvenstarDimens.MoreButtonSize)
+                    ) {
+                        Icon(
+                            EvenstarIcons.More,
+                            stringResource(R.string.manage_favorites),
+                            tint = MaterialTheme.colorScheme.onBackground
+                        )
                     }
                 }
-            )
-            if (onSimulateCrash != null) {
-                DropdownMenu(expanded = devMenu, onDismissRequest = { devMenu = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.simulate_crash)) },
-                        onClick = onSimulateCrash
-                    )
+            }
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val height = maxHeight.value
+                val fontScale = LocalDensity.current.fontScale
+                LaunchedEffect(height, fontScale) { actions.onFavoritesArea(height, fontScale) }
+                FavoritesColumn(
+                    state.favorites,
+                    state.hiddenFavoriteCount,
+                    editing,
+                    onClick = actions.onFavoriteClick,
+                    onRemove = actions.onRemoveFavorite,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(bottom = EvenstarDimens.FavoritesBottom)
+                )
+            }
+            AllAppsButton(actions.onOpenDrawer, Modifier.align(Alignment.CenterHorizontally))
+        }
+    }
+}
+
+@Composable
+private fun ClockWithDevMenu(
+    time: LocalTime,
+    compact: Boolean,
+    shadowColor: Color,
+    onSimulateCrash: (() -> Unit)?
+) {
+    Box {
+        var devMenu by remember { mutableStateOf(false) }
+        Clock(
+            time = time,
+            compact = compact,
+            shadowColor = shadowColor,
+            modifier = if (onSimulateCrash == null) {
+                Modifier
+            } else {
+                Modifier.pointerInput(Unit) {
+                    detectTapGestures(onLongPress = { devMenu = true })
                 }
             }
-        }
-        AllAppsButton(
-            onOpenDrawer,
-            Modifier.align(Alignment.BottomCenter).safeDrawingPadding()
         )
+        if (onSimulateCrash != null) {
+            DropdownMenu(expanded = devMenu, onDismissRequest = { devMenu = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.simulate_crash)) },
+                    onClick = onSimulateCrash
+                )
+            }
+        }
     }
 }
 

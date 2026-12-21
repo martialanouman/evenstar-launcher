@@ -38,6 +38,20 @@ object EvenstarDimens {
     val BubbleLetterSize = 44.sp
     const val BUBBLE_LINGER_MILLIS = 900L
     val SafeModeGap = 12.dp
+
+    val FavoriteSpacing = (-0.6).sp
+    const val FAVORITE_LINE_HEIGHT = 1.15f
+    val FavoriteEditSize = 26.sp
+    val CaptionSize = 13.sp
+    val CaptionBottom = 6.dp
+    val EmptyFavoritesSize = 17.sp
+    val EmptyFavoritesWidth = 280.dp
+    val FavoritesBottom = 14.dp
+    val MoreButtonSize = 44.dp
+    val StarIcon = 20.dp
+    val ToastBottom = 150.dp
+    val ToastPadding = 20.dp
+    val ToastTextSize = 14.sp
     const val DRAWER_SCRIM_ALPHA = 0.75f
     const val TOP_SCRIM_ALPHA = 0.5f
     const val TEXT_SHADOW_ALPHA = 0.35f

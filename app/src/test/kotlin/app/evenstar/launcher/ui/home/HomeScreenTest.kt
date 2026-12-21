@@ -1,11 +1,16 @@
 package app.evenstar.launcher.ui.home
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import app.evenstar.domain.apps.InstalledApp
+import app.evenstar.domain.common.AppKey
+import app.evenstar.domain.common.UserProfileKind
+import app.evenstar.domain.home.SizedFavorite
 import app.evenstar.launcher.ui.theme.EvenstarTheme
 import java.time.LocalTime
 import org.junit.Assert.assertEquals
@@ -20,12 +25,32 @@ class HomeScreenTest {
     val compose = createComposeRule()
 
     private var opened = 0
+    private val clicked = mutableListOf<AppKey>()
+    private val removed = mutableListOf<AppKey>()
+    private var managed = 0
 
-    private fun show() = compose.setContent {
-        EvenstarTheme(dark = true) {
-            HomeScreen(HomeUiState(LocalTime.NOON), onOpenDrawer = { opened++ })
+    private fun app(label: String) =
+        InstalledApp(AppKey("pkg.$label", "Main", UserProfileKind.PERSONAL), label)
+
+    private val actions = HomeActions(
+        onOpenDrawer = { opened++ },
+        onFavoriteClick = { clicked += it },
+        onManageFavorites = { managed++ },
+        onDoneEditing = {},
+        onRemoveFavorite = { removed += it },
+        onFavoritesArea = { _, _ -> }
+    )
+
+    private fun show(state: HomeUiState = HomeUiState(LocalTime.NOON), editing: Boolean = false) =
+        compose.setContent {
+            EvenstarTheme(dark = true) { HomeScreen(state, editing, actions) }
         }
-    }
+
+    private fun withFavorites(count: Int, hidden: Int = 0) = HomeUiState(
+        LocalTime.NOON,
+        (1..count).map { SizedFavorite(app("App $it"), 0, 20f) },
+        hidden
+    )
 
     @Test
     fun `swipe up opens drawer`() {
@@ -43,5 +68,46 @@ class HomeScreenTest {
         compose.onNodeWithText("Toutes les apps").performClick()
 
         assertEquals(1, opened)
+    }
+
+    @Test
+    fun `tapping favorite reports its key`() {
+        show(withFavorites(2))
+
+        compose.onNodeWithText("App 2").performClick()
+
+        assertEquals(listOf(app("App 2").key), clicked)
+    }
+
+    @Test
+    fun `more button opens favorites management`() {
+        show()
+
+        compose.onNodeWithContentDescription("Gérer les favoris").performClick()
+
+        assertEquals(1, managed)
+    }
+
+    @Test
+    fun `management shows visible over total favorites`() {
+        show(withFavorites(5, hidden = 2), editing = true)
+
+        compose.onNodeWithText("5 / 7", substring = true).assertExists()
+    }
+
+    @Test
+    fun `management removes a favorite`() {
+        show(withFavorites(2), editing = true)
+
+        compose.onNodeWithContentDescription("Retirer App 1 des favoris").performClick()
+
+        assertEquals(listOf(app("App 1").key), removed)
+    }
+
+    @Test
+    fun `no favorites shows how to add one`() {
+        show()
+
+        compose.onNodeWithText("Touche l'étoile", substring = true).assertExists()
     }
 }

@@ -11,13 +11,16 @@ import androidx.compose.ui.graphics.luminance
 private val Dark = darkColorScheme(
     onBackground = Color(0xFFF2F2F0),
     onSurfaceVariant = Color(0xFFA0A3AB),
-    primary = Color(0xFFF0B94F)
+    primary = Color(0xFFF0B94F),
+    // Accent lisible sur une surface inversée (bandeau « Annuler »).
+    inversePrimary = Color(0xFF8A5A00)
 )
 
 private val Light = lightColorScheme(
     onBackground = Color(0xFF16171A),
     onSurfaceVariant = Color(0xFF575A63),
-    primary = Color(0xFF8A5A00)
+    primary = Color(0xFF8A5A00),
+    inversePrimary = Color(0xFFF0B94F)
 )
 
 @Composable

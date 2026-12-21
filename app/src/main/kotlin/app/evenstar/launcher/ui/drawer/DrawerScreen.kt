@@ -5,8 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -47,8 +47,14 @@ fun DrawerScreen(
     onAppClick: (AppKey) -> Unit,
     // null : pas de retour possible (écran de secours).
     onClose: (() -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    favorites: Set<AppKey> = emptySet(),
+    // null : pas d'étoile (écran de secours).
+    onToggleFavorite: ((AppKey) -> Unit)? = null
 ) {
+    val row: @Composable (InstalledApp) -> Unit = { app ->
+        AppRow(app, app.key in favorites, onAppClick, onToggleFavorite)
+    }
     if (onClose != null) BackHandler(onBack = onClose)
     val colors = MaterialTheme.colorScheme
     val listState = rememberLazyListState()
@@ -100,15 +106,13 @@ fun DrawerScreen(
             ) {
                 if (content.recents.isNotEmpty()) {
                     item(key = RECENTS_KEY) { SectionHeader(stringResource(R.string.recents)) }
-                    items(content.recents, key = { RECENTS_KEY + it.key }) { app ->
-                        AppRow(app, onAppClick)
-                    }
+                    items(content.recents, key = { RECENTS_KEY + it.key }) { row(it) }
                 }
                 content.sections.forEach { section ->
                     item(key = section.letter) { SectionHeader(section.letter.toString()) }
                     items(section.apps, key = {
                         it.key.toString()
-                    }) { app -> AppRow(app, onAppClick) }
+                    }) { row(it) }
                 }
             }
         }
@@ -151,18 +155,39 @@ private fun SectionHeader(title: String) {
 }
 
 @Composable
-private fun AppRow(app: InstalledApp, onAppClick: (AppKey) -> Unit) {
-    Text(
-        app.label,
-        color = MaterialTheme.colorScheme.onBackground,
-        fontSize = EvenstarDimens.AppNameSize,
-        letterSpacing = EvenstarDimens.AppNameSpacing,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = EvenstarDimens.TouchTarget)
-            .clickable { onAppClick(app.key) }
-            .wrapContentHeight(Alignment.CenterVertically)
-    )
+private fun AppRow(
+    app: InstalledApp,
+    favorite: Boolean,
+    onAppClick: (AppKey) -> Unit,
+    onToggleFavorite: ((AppKey) -> Unit)?
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            app.label,
+            color = colors.onBackground,
+            fontSize = EvenstarDimens.AppNameSize,
+            letterSpacing = EvenstarDimens.AppNameSpacing,
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = EvenstarDimens.TouchTarget)
+                .clickable { onAppClick(app.key) }
+                .wrapContentHeight(Alignment.CenterVertically)
+        )
+        if (onToggleFavorite != null) {
+            IconButton(onClick = { onToggleFavorite(app.key) }) {
+                Icon(
+                    if (favorite) EvenstarIcons.Star else EvenstarIcons.StarOutline,
+                    stringResource(
+                        if (favorite) R.string.remove_favorite else R.string.add_favorite,
+                        app.label
+                    ),
+                    tint = if (favorite) colors.primary else colors.onSurfaceVariant,
+                    modifier = Modifier.size(EvenstarDimens.StarIcon)
+                )
+            }
+        }
+    }
 }
 
 @Composable

@@ -1,63 +1,133 @@
 package app.evenstar.launcher.ui.home
 
-import android.os.Looper
+import app.evenstar.domain.apps.InstalledApp
+import app.evenstar.domain.apps.LaunchApp
+import app.evenstar.domain.apps.LaunchOrigin
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.UserProfileKind
+import app.evenstar.domain.fakes.FakeAppCatalog
 import app.evenstar.domain.fakes.FakeClock
+import app.evenstar.domain.fakes.InMemoryFavoriteStore
 import app.evenstar.domain.fakes.InMemoryLaunchEventStore
+import app.evenstar.domain.fakes.RecordingAppLauncher
+import app.evenstar.domain.favorites.RemoveFavorite
+import app.evenstar.domain.home.ObserveHomeLayout
+import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
 import app.evenstar.domain.usage.LaunchEvent
 import app.evenstar.domain.usage.PurgeOldLaunchEvents
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 
-@RunWith(RobolectricTestRunner::class)
 class HomeViewModelTest {
-    private val store = InMemoryLaunchEventStore()
+    private val now = Instant.parse("2026-12-21T08:15:00Z")
+    private val events = InMemoryLaunchEventStore()
+    private val favorites = InMemoryFavoriteStore()
+    private val launcher = RecordingAppLauncher()
+    private val a = app("A")
+    private val b = app("B")
+    private val catalog = FakeAppCatalog(listOf(a, b))
 
-    private fun vm(now: Instant): HomeViewModel {
-        val clock = FakeClock(now)
-        return HomeViewModel(clock, PurgeOldLaunchEvents(store, clock))
+    // Le délai d'annulation n'avance jamais : le retrait reste en attente.
+    private val removeFavorite = RemoveFavorite(favorites, TestScope())
+
+    private fun app(label: String) =
+        InstalledApp(AppKey("pkg.$label", "Main", UserProfileKind.PERSONAL), label)
+
+    private fun vm(at: Instant = now): HomeViewModel {
+        val clock = FakeClock(at)
+        return HomeViewModel(
+            clock,
+            PurgeOldLaunchEvents(events, clock),
+            ObserveHomeLayout(catalog, favorites, events, clock),
+            catalog,
+            LaunchApp(launcher, events, clock),
+            removeFavorite
+        )
     }
+
+    private suspend fun favorite(vararg apps: InstalledApp) =
+        apps.forEach { favorites.add(it.key, DEFAULT_PROFILE_ID, now) }
+
+    @Before
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
 
     @Test
     fun `resume purges launches older than the usage window`() = runTest {
-        val now = Instant.parse("2026-12-21T08:15:00Z")
-        val key = AppKey("pkg.a", "Main", UserProfileKind.PERSONAL)
-        store.record(LaunchEvent(key, now - Duration.ofDays(31)))
+        events.record(LaunchEvent(a.key, now - Duration.ofDays(31)))
 
-        vm(now).onResume()
-        shadowOf(Looper.getMainLooper()).idle()
+        vm().onResume()
 
-        assertEquals(emptyList<LaunchEvent>(), store.events.value)
+        assertEquals(emptyList<LaunchEvent>(), events.events.value)
     }
 
     @Test
     fun `home state shows clock time`() {
-        val vm = vm(Instant.parse("2026-12-21T08:15:00Z"))
-        assertEquals(LocalTime.of(9, 15), vm.state.value.time) // Europe/Paris
+        assertEquals(LocalTime.of(9, 15), vm().state.value.time) // Europe/Paris
     }
 
     @Test
     fun `time is truncated to the minute`() {
-        val vm = vm(Instant.parse("2026-12-21T08:15:42Z"))
-        assertEquals(LocalTime.of(9, 15), vm.state.value.time)
+        assertEquals(
+            LocalTime.of(9, 15),
+            vm(Instant.parse("2026-12-21T08:15:42Z")).state.value.time
+        )
     }
 
     @Test
-    fun `drawer opens and closes`() {
-        val vm = vm(Instant.parse("2026-12-21T08:15:00Z"))
+    fun `drawer and favorites management open and close`() {
+        val vm = vm()
 
         vm.onOpenDrawer()
         assertEquals(Overlay.Drawer, vm.overlay.value)
-
+        vm.onManageFavorites()
+        assertEquals(Overlay.ManageFavorites, vm.overlay.value)
         vm.onCloseOverlay()
         assertEquals(Overlay.None, vm.overlay.value)
+    }
+
+    @Test
+    fun `favorites are sorted by usage, most used last`() = runTest {
+        favorite(b, a)
+        events.record(LaunchEvent(a.key, now))
+
+        val state = vm().state.first { it.favorites.size == 2 }
+
+        assertEquals(listOf(b, a), state.favorites.map { it.app })
+    }
+
+    @Test
+    fun `tapping favorite launches with FAVORITE origin`() {
+        vm().onFavoriteClick(a.key)
+
+        assertEquals(listOf(a.key to LaunchOrigin.FAVORITE), launcher.launched)
+    }
+
+    @Test
+    fun `removed favorite disappears at once and undo brings it back`() = runTest {
+        favorite(a, b)
+        val vm = vm()
+        vm.state.first { it.favorites.size == 2 }
+
+        vm.onRemoveFavorite(a.key)
+        assertEquals(listOf(b), vm.state.first { it.favorites.size == 1 }.favorites.map { it.app })
+        assertEquals(a, vm.pendingRemoval.first { it != null })
+
+        vm.onUndoRemove()
+        assertEquals(2, vm.state.first { it.favorites.size == 2 }.favorites.size)
     }
 }

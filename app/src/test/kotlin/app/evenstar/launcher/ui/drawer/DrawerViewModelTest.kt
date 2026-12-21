@@ -8,19 +8,25 @@ import app.evenstar.domain.common.UserProfileKind
 import app.evenstar.domain.drawer.BuildDrawerSections
 import app.evenstar.domain.fakes.FakeAppCatalog
 import app.evenstar.domain.fakes.FakeClock
+import app.evenstar.domain.fakes.InMemoryFavoriteStore
 import app.evenstar.domain.fakes.InMemoryLaunchEventStore
 import app.evenstar.domain.fakes.RecordingAppLauncher
+import app.evenstar.domain.favorites.AddFavorite
+import app.evenstar.domain.favorites.RemoveFavorite
+import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
 import app.evenstar.domain.usage.LaunchEvent
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
@@ -29,8 +35,20 @@ class DrawerViewModelTest {
     private val launcher = RecordingAppLauncher()
     private val clock = FakeClock(Instant.parse("2026-12-21T10:00:00Z"))
     private val store = InMemoryLaunchEventStore()
+    private val favorites = InMemoryFavoriteStore()
+
+    // Le délai d'annulation n'avance jamais : le retrait reste en attente.
+    private val removeFavorite = RemoveFavorite(favorites, TestScope())
     private val vm by lazy {
-        DrawerViewModel(catalog, store, LaunchApp(launcher, store, clock), BuildDrawerSections())
+        DrawerViewModel(
+            catalog,
+            store,
+            favorites,
+            LaunchApp(launcher, store, clock),
+            AddFavorite(favorites, clock),
+            removeFavorite,
+            BuildDrawerSections()
+        )
     }
 
     private fun app(label: String) =
@@ -102,5 +120,30 @@ class DrawerViewModelTest {
                 it.content.sections.size == 1
             }.content.recents
         )
+    }
+
+    @Test
+    fun `star adds a favorite`() = runTest {
+        val key = app("Notes").key
+        vm.state.first()
+
+        vm.onToggleFavorite(key)
+
+        assertEquals(setOf(key), vm.state.first { it.favorites.isNotEmpty() }.favorites)
+    }
+
+    @Test
+    fun `star on a favorite removes it, star again undoes`() = runTest {
+        val key = app("Notes").key
+        favorites.add(key, DEFAULT_PROFILE_ID, clock.now())
+        vm.state.first { it.favorites.isNotEmpty() }
+
+        vm.onToggleFavorite(key)
+        vm.state.first { it.favorites.isEmpty() }
+        assertEquals(key, removeFavorite.pending.value)
+
+        vm.onToggleFavorite(key)
+        assertEquals(setOf(key), vm.state.first { it.favorites.isNotEmpty() }.favorites)
+        assertNull(removeFavorite.pending.value)
     }
 }
