@@ -14,6 +14,9 @@
     <string name="search_section_keywords">MOT-CLÉ</string>
     <string name="search_keyword">Chercher « %2$s » sur %1$s</string>
     <string name="search_section">Recherche</string>
+    <string name="search_summary">Historique, mots-clés</string>
+    <string name="keywords_section">Mots-clés</string>
+    <string name="keywords_summary">Tape un mot-clé puis ta recherche pour aller directement sur le site choisi.</string>
     <string name="search_history">Historique de recherche</string>
     <string name="search_history_summary">Garde sur le téléphone les recherches validées. Le désactiver les efface.</string>
     <string name="keyword">Mot-clé</string>
@@ -50,6 +53,10 @@
     <string name="settings">Réglages</string>
     <string name="close_settings">Fermer les réglages</string>
     <string name="close">Fermer</string>
+    <string name="back_to_settings">Retour aux réglages</string>
+    <string name="appearance">Apparence</string>
+    <string name="appearance_summary">Thème, accent, fond d\'écran, taille du texte</string>
+    <string name="home_summary">Dock, favoris</string>
     <string name="theme">Thème</string>
     <string name="theme_system">Système</string>
     <string name="theme_dark">Sombre</string>
@@ -64,15 +71,15 @@
     <string name="accent_sky">Ciel</string>
     <string name="wallpaper">Fond d\'écran</string>
     <string name="wallpaper_choice">Fond %1$s</string>
-    <string name="wallpaper_system">Système</string>
+    <string name="wallpaper_system">Android</string>
     <string name="wallpaper_living">Vivant</string>
     <string name="wallpaper_plain">Uni</string>
     <string name="wallpaper_gradient">Dégradé</string>
     <string name="wallpaper_tinted">Teinté</string>
     <string name="text_size">Taille du texte</string>
-    <string name="text_small">Petit texte</string>
-    <string name="text_medium">Moyen texte</string>
-    <string name="text_large">Grand texte</string>
+    <string name="text_small">Texte petit</string>
+    <string name="text_medium">Texte moyen</string>
+    <string name="text_large">Texte grand</string>
     <string name="digital_wellbeing">Bien-être numérique</string>
-    <string name="digital_wellbeing_summary">Temps d\'écran et minuteurs d\'apps d\'Android.</string>
+    <string name="digital_wellbeing_summary">Durées d\'usage, s\'ouvre dans les réglages d\'Android</string>
 </resources>

@@ -113,6 +113,9 @@ object EvenstarDimens {
     val SettingsRow = 62.dp
     val SettingsRowGap = 16.dp
     val SettingsLinkRow = 64.dp
+
+    /** Marge interne du bouton retour, rendue au bord de la feuille. */
+    val HeaderBackInset = 12.dp
     val SettingsButtonSize = 15.sp
     val AccentGap = 14.dp
     val AccentBorder = 3.dp

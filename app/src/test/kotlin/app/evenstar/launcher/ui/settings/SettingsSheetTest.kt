@@ -1,11 +1,12 @@
 package app.evenstar.launcher.ui.settings
 
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -25,66 +26,104 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class SettingsSheetTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private val events = mutableListOf<Any>()
+    private val events = mutableListOf<Any?>()
 
-    private fun show(settings: Settings = Settings()) = compose.setContent {
-        EvenstarTheme(dark = true) {
-            Box(Modifier.fillMaxSize()) {
-                SettingsSheet(
-                    settings,
-                    dark = true,
-                    time = LocalTime.NOON,
-                    SettingsActions(
-                        onDismiss = { events += "dismiss" },
-                        onTheme = { events += it },
-                        onAccent = { events += it },
-                        onWallpaper = { events += it },
-                        onTextScale = { events += it },
-                        onDockEnabled = { events += "dock $it" },
-                        onOpenWellbeing = { events += "wellbeing" },
-                        onManageFavorites = { events += "manage" }
+    private fun show(settings: Settings = Settings(), page: SettingsPage? = null) =
+        compose.setContent {
+            EvenstarTheme(dark = true) {
+                Box(Modifier.fillMaxSize()) {
+                    SettingsSheet(
+                        settings,
+                        dark = true,
+                        time = LocalTime.NOON,
+                        SettingsActions(
+                            onDismiss = { events += "dismiss" },
+                            onTheme = { events += it },
+                            onAccent = { events += it },
+                            onWallpaper = { events += it },
+                            onTextScale = { events += it },
+                            onDockEnabled = { events += "dock $it" },
+                            onOpenWellbeing = { events += "wellbeing" },
+                            onManageFavorites = { events += "manage" },
+                            onHistoryEnabled = { events += "history $it" },
+                            onPage = { events += it }
+                        ),
+                        page = page
                     )
-                )
+                }
             }
         }
-    }
 
     @Test
-    fun `each control reports its choice`() {
+    fun `the list opens each page and digital wellbeing`() {
         show()
 
-        compose.onNodeWithContentDescription("Clair").performClick()
-        compose.onNodeWithText("Dock").performClick()
-        compose.onNodeWithContentDescription("Corail").performClick()
-        // La rangée des fonds défile à l'horizontale : on amène d'abord la section à l'écran.
-        compose.onNodeWithText("Taille du texte").performScrollTo()
-        compose.onNodeWithContentDescription("Fond Vivant").performClick()
-        compose.onNodeWithContentDescription("Grand texte").performScrollTo().performClick()
-        compose.onNodeWithText("Bien-être numérique").performScrollTo().performClick()
-        compose.onNodeWithText("Gérer les favoris").performScrollTo().performClick()
+        compose.onNodeWithText("Apparence").performClick()
+        compose.onNodeWithText("Écran d'accueil").performClick()
+        compose.onNodeWithText("Recherche").performClick()
+        compose.onNodeWithText("Bien-être numérique").performClick()
 
         assertEquals(
-            listOf(
-                ThemeMode.LIGHT,
-                "dock false",
-                Accent.CORAL,
-                WallpaperMode.LIVING,
-                1.1f,
-                "wellbeing",
-                "manage"
-            ),
+            listOf(SettingsPage.APPEARANCE, SettingsPage.HOME, SettingsPage.SEARCH, "wellbeing"),
             events
         )
     }
 
     @Test
+    fun `appearance reports each choice`() {
+        show(page = SettingsPage.APPEARANCE)
+
+        compose.onNodeWithContentDescription("Clair").performClick()
+        compose.onNodeWithContentDescription("Corail").performClick()
+        compose.onNodeWithContentDescription("Fond Vivant").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Texte grand").performScrollTo().performClick()
+
+        assertEquals(listOf(ThemeMode.LIGHT, Accent.CORAL, WallpaperMode.LIVING, 1.1f), events)
+    }
+
+    @Test
+    fun `home and search pages report their switches`() {
+        show(page = SettingsPage.HOME)
+        compose.onNodeWithText("Dock").performClick()
+        compose.onNodeWithText("Gérer les favoris").performClick()
+
+        assertEquals(listOf("dock false", "manage"), events)
+    }
+
+    @Test
+    fun `search page holds the history and the keywords`() {
+        show(page = SettingsPage.SEARCH)
+
+        compose.onNodeWithText("Historique de recherche").performClick()
+        compose.onNodeWithText("Ajouter le mot-clé").performScrollTo()
+
+        assertEquals(listOf("history false"), events)
+    }
+
+    @Test
+    fun `back arrow and back gesture return to the list`() {
+        show(page = SettingsPage.HOME)
+
+        compose.onNodeWithContentDescription("Retour aux réglages").performClick()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+
+        assertEquals(listOf(null, null), events)
+    }
+
+    @Test
     fun `current choices are selected`() {
-        show(Settings(accent = Accent.SKY, dockEnabled = false))
+        show(Settings(accent = Accent.SKY, dockEnabled = false), SettingsPage.APPEARANCE)
 
         compose.onNodeWithContentDescription("Ciel").assertIsSelected()
         compose.onNodeWithContentDescription("Système").assertIsSelected()
+    }
+
+    @Test
+    fun `dock switch shows its state`() {
+        show(Settings(dockEnabled = false), SettingsPage.HOME)
+
         compose.onNodeWithText("Dock").assertIsOff()
     }
 }

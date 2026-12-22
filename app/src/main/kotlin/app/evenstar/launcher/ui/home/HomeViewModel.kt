@@ -16,6 +16,7 @@ import app.evenstar.domain.home.ObserveHomeLayout
 import app.evenstar.domain.home.SizedFavorite
 import app.evenstar.domain.usage.PurgeOldLaunchEvents
 import app.evenstar.launcher.ui.WhileUiSubscribed
+import app.evenstar.launcher.ui.settings.SettingsPage
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.delay
@@ -74,8 +75,8 @@ class HomeViewModel(
         _overlay.value = Overlay.Drawer
     }
 
-    fun onOpenSettings() {
-        _overlay.value = Overlay.Settings
+    fun onOpenSettings(page: SettingsPage? = null) {
+        _overlay.value = Overlay.Settings(page)
     }
 
     fun onManageFavorites() {

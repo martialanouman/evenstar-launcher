@@ -54,6 +54,7 @@ import app.evenstar.launcher.ui.longpress.LongPressSheet
 import app.evenstar.launcher.ui.longpress.LongPressUiState
 import app.evenstar.launcher.ui.safety.SafeModeScreen
 import app.evenstar.launcher.ui.settings.SettingsActions
+import app.evenstar.launcher.ui.settings.SettingsPage
 import app.evenstar.launcher.ui.settings.SettingsSheet
 import app.evenstar.launcher.ui.theme.EvenstarTheme
 import app.evenstar.launcher.ui.wallpaper.EvenstarWallpaper
@@ -229,11 +230,12 @@ class ScreenshotTest {
         }
     }
 
-    /** Réglages sur le fond « Vivant » : 2 thèmes × 4 accents. */
+    /** Réglages sur le fond « Vivant » : page Apparence en 2 thèmes × 4 accents, liste, Recherche. */
     @Test
     @Config(qualifiers = "w390dp-h844dp$DEVICE")
     fun settings() {
         var shown by mutableStateOf(true to Accent.AMBER)
+        var page by mutableStateOf<SettingsPage?>(SettingsPage.APPEARANCE)
         compose.setContent {
             val (dark, accent) = shown
             val settings = Settings(accent = accent, wallpaper = WallpaperMode.LIVING)
@@ -250,7 +252,15 @@ class ScreenshotTest {
                         settings,
                         dark,
                         NINE_FIFTEEN,
-                        SettingsActions({}, {}, {}, {}, {}, {}, {}, {})
+                        SettingsActions({}, {}, {}, {}, {}, {}, {}, {}),
+                        listOf(
+                            Keyword.of(
+                                "y",
+                                "https://www.youtube.com/results?search_query={q}",
+                                "YouTube"
+                            )!!
+                        ),
+                        page
                     )
                 }
             }
@@ -264,6 +274,12 @@ class ScreenshotTest {
                     "src/test/snapshots/settings_390x844_${theme}_${accent.name.lowercase()}.png"
                 )
             }
+        }
+        shown = true to Accent.AMBER
+        for ((name, shownPage) in listOf("list" to null, "search" to SettingsPage.SEARCH)) {
+            page = shownPage
+            compose.waitForIdle()
+            compose.onRoot().captureRoboImage("src/test/snapshots/settings_390x844_$name.png")
         }
     }
 

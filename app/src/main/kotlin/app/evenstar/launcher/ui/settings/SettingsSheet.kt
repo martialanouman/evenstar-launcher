@@ -1,6 +1,8 @@
 package app.evenstar.launcher.ui.settings
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,10 +14,10 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -33,12 +36,14 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -48,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import app.evenstar.domain.common.EvenstarRules
 import app.evenstar.domain.search.keywords.Keyword
 import app.evenstar.domain.settings.Accent
@@ -80,139 +86,206 @@ data class SettingsActions(
         template: String,
         label: String
     ) -> Boolean = { _, _, _ -> false },
-    val onDeleteKeyword: (String) -> Unit = {}
+    val onDeleteKeyword: (String) -> Unit = {},
+    /** null : retour à la liste. */
+    val onPage: (SettingsPage?) -> Unit = {}
 )
 
-/** Réglages en feuille sur l'accueil (prototype). [dark] : thème affiché, pour les aperçus. */
+/**
+ * Réglages en feuille sur l'accueil : la liste des pages, ou la page [page] ouverte dans la même
+ * feuille. Le retour arrière revient d'une page à la liste. [dark] : thème affiché, pour les aperçus.
+ */
 @Composable
 fun BoxScope.SettingsSheet(
     settings: Settings,
     dark: Boolean,
     time: LocalTime,
     actions: SettingsActions,
-    keywords: List<Keyword> = emptyList()
+    keywords: List<Keyword> = emptyList(),
+    page: SettingsPage? = null
 ) {
     val window = LocalWindowInfo.current.containerSize.height
     val maxHeight =
         with(LocalDensity.current) { window.toDp() } * EvenstarDimens.SETTINGS_MAX_HEIGHT
+    // Chaque page repart en haut.
+    val scroll = key(page) { rememberScrollState() }
     BottomSheet(
         label = stringResource(R.string.settings),
         closeLabel = stringResource(R.string.close_settings),
         onDismiss = actions.onDismiss,
         top = EvenstarDimens.SettingsTop,
         bottom = EvenstarDimens.SettingsBottom,
-        modifier = Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState())
+        modifier = Modifier.animateContentSize().heightIn(max = maxHeight).verticalScroll(scroll)
     ) {
-        Header(actions.onDismiss)
-        Caption(R.string.theme, top = EvenstarDimens.CaptionTopFirst)
-        Row(horizontalArrangement = Arrangement.spacedBy(EvenstarDimens.SegmentGap)) {
-            THEMES.forEach { (mode, label) ->
-                Segment(settings.theme == mode, stringResource(label), { actions.onTheme(mode) }) {
-                    Text(
-                        stringResource(label),
-                        color = MaterialTheme.colorScheme.onBackground,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
+        if (page == null) {
+            Header(R.string.settings, actions.onDismiss)
+            PageList(actions)
+        } else {
+            BackHandler { actions.onPage(null) }
+            Header(PAGE_TITLES.getValue(page), actions.onDismiss, onBack = { actions.onPage(null) })
+            when (page) {
+                SettingsPage.APPEARANCE -> AppearancePage(settings, dark, time, actions)
+                SettingsPage.HOME -> HomePage(settings, actions)
+                SettingsPage.SEARCH -> SearchPage(settings, keywords, actions)
             }
-        }
-        Caption(R.string.home_section)
-        SwitchRow(
-            stringResource(R.string.dock),
-            stringResource(R.string.dock_summary),
-            settings.dockEnabled,
-            actions.onDockEnabled
-        )
-        Caption(R.string.accent_color)
-        Row(horizontalArrangement = Arrangement.spacedBy(EvenstarDimens.AccentGap)) {
-            ACCENTS.forEach { (accent, label) ->
-                AccentSwatch(
-                    accentColor(accent, dark),
-                    settings.accent == accent,
-                    stringResource(label)
-                ) {
-                    actions.onAccent(accent)
-                }
-            }
-        }
-        Caption(R.string.wallpaper)
-        Row(
-            Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(EvenstarDimens.WallpaperGap)
-        ) {
-            WALLPAPERS.forEach { (mode, label) ->
-                WallpaperTile(
-                    mode,
-                    dark,
-                    tintAt(time),
-                    settings.wallpaper == mode,
-                    stringResource(label)
-                ) {
-                    actions.onWallpaper(mode)
-                }
-            }
-        }
-        Caption(R.string.text_size)
-        Row(horizontalArrangement = Arrangement.spacedBy(EvenstarDimens.SegmentGap)) {
-            EvenstarRules.TEXT_SCALES.zip(TEXT_SIZES).forEach { (scale, size) ->
-                Segment(
-                    settings.textScale == scale,
-                    stringResource(size.first),
-                    { actions.onTextScale(scale) }
-                ) {
-                    Text(
-                        TEXT_SAMPLE,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        fontSize = size.second,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-        }
-        Caption(R.string.search_section)
-        SwitchRow(
-            stringResource(R.string.search_history),
-            stringResource(R.string.search_history_summary),
-            settings.historyEnabled,
-            actions.onHistoryEnabled
-        )
-        KeywordsEditor(keywords, actions.onAddKeyword, actions.onDeleteKeyword)
-        LinkRow(
-            stringResource(R.string.digital_wellbeing),
-            stringResource(R.string.digital_wellbeing_summary),
-            actions.onOpenWellbeing
-        )
-        OutlinedButton(
-            onClick = actions.onManageFavorites,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = EvenstarDimens.CaptionTop)
-                .height(EvenstarDimens.WideButton),
-            border = BorderStroke(EvenstarDimens.DashedBorder, lineColor())
-        ) {
-            Text(
-                stringResource(R.string.manage_favorites),
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = EvenstarDimens.SettingsButtonSize,
-                fontWeight = FontWeight.Medium
-            )
         }
     }
 }
 
 @Composable
-private fun Header(onClose: () -> Unit) {
+private fun PageList(actions: SettingsActions) {
+    PAGES.forEachIndexed { index, (page, label, summary) ->
+        LinkRow(
+            stringResource(label),
+            stringResource(summary),
+            { actions.onPage(page) },
+            divider = index > 0
+        )
+    }
+    LinkRow(
+        stringResource(R.string.digital_wellbeing),
+        stringResource(R.string.digital_wellbeing_summary),
+        actions.onOpenWellbeing,
+        icon = EvenstarIcons.ExternalLink
+    )
+}
+
+@Composable
+private fun AppearancePage(
+    settings: Settings,
+    dark: Boolean,
+    time: LocalTime,
+    actions: SettingsActions
+) {
+    Caption(R.string.theme, top = EvenstarDimens.CaptionTopFirst)
+    Row(horizontalArrangement = Arrangement.spacedBy(EvenstarDimens.SegmentGap)) {
+        THEMES.forEach { (mode, label) ->
+            Segment(settings.theme == mode, stringResource(label), { actions.onTheme(mode) }) {
+                Text(
+                    stringResource(label),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+    }
+    Caption(R.string.accent_color)
+    Row(horizontalArrangement = Arrangement.spacedBy(EvenstarDimens.AccentGap)) {
+        ACCENTS.forEach { (accent, label) ->
+            AccentSwatch(
+                accentColor(accent, dark),
+                settings.accent == accent,
+                stringResource(label)
+            ) {
+                actions.onAccent(accent)
+            }
+        }
+    }
+    Caption(R.string.wallpaper)
     Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(EvenstarDimens.WallpaperGap)
+    ) {
+        WALLPAPERS.forEach { (mode, label) ->
+            WallpaperTile(
+                mode,
+                dark,
+                tintAt(time),
+                settings.wallpaper == mode,
+                stringResource(label)
+            ) {
+                actions.onWallpaper(mode)
+            }
+        }
+    }
+    Caption(R.string.text_size)
+    Row(horizontalArrangement = Arrangement.spacedBy(EvenstarDimens.SegmentGap)) {
+        EvenstarRules.TEXT_SCALES.zip(TEXT_SIZES).forEach { (scale, size) ->
+            Segment(
+                settings.textScale == scale,
+                stringResource(size.first),
+                { actions.onTextScale(scale) }
+            ) {
+                Text(
+                    TEXT_SAMPLE,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontSize = size.second,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomePage(settings: Settings, actions: SettingsActions) {
+    SwitchRow(
+        stringResource(R.string.dock),
+        stringResource(R.string.dock_summary),
+        settings.dockEnabled,
+        actions.onDockEnabled
+    )
+    OutlinedButton(
+        onClick = actions.onManageFavorites,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = EvenstarDimens.CaptionTop)
+            .height(EvenstarDimens.WideButton),
+        border = BorderStroke(EvenstarDimens.DashedBorder, lineColor())
     ) {
         Text(
-            stringResource(R.string.settings),
+            stringResource(R.string.manage_favorites),
             color = MaterialTheme.colorScheme.onBackground,
-            fontSize = EvenstarDimens.SheetTitleSize,
-            fontWeight = FontWeight.SemiBold
+            fontSize = EvenstarDimens.SettingsButtonSize,
+            fontWeight = FontWeight.Medium
         )
+    }
+}
+
+@Composable
+private fun SearchPage(settings: Settings, keywords: List<Keyword>, actions: SettingsActions) {
+    SwitchRow(
+        stringResource(R.string.search_history),
+        stringResource(R.string.search_history_summary),
+        settings.historyEnabled,
+        actions.onHistoryEnabled
+    )
+    Caption(R.string.keywords_section)
+    Text(
+        stringResource(R.string.keywords_summary),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontSize = EvenstarDimens.CaptionSize,
+        modifier = Modifier.padding(bottom = EvenstarDimens.SettingsCaptionBottom)
+    )
+    KeywordsEditor(keywords, actions.onAddKeyword, actions.onDeleteKeyword)
+}
+
+@Composable
+private fun Header(@StringRes title: Int, onClose: () -> Unit, onBack: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // Avec un retour, la flèche et le titre glissent vers le bord : la flèche s'aligne sur le
+        // texte de la feuille.
+        val inset = if (onBack != null) EvenstarDimens.HeaderBackInset else 0.dp
+        Row(
+            Modifier.weight(1f).offset(x = -inset),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (onBack != null) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        EvenstarIcons.ChevronLeft,
+                        stringResource(R.string.back_to_settings),
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+            }
+            Text(
+                stringResource(title),
+                color = MaterialTheme.colorScheme.onBackground,
+                fontSize = EvenstarDimens.SheetTitleSize,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
         TextButton(onClick = onClose) {
             Text(
                 stringResource(R.string.close),
@@ -358,15 +431,23 @@ private fun WallpaperTile(
 }
 
 @Composable
-private fun LinkRow(label: String, summary: String, onClick: () -> Unit) {
+private fun LinkRow(
+    label: String,
+    summary: String,
+    onClick: () -> Unit,
+    divider: Boolean = true,
+    icon: ImageVector? = null
+) {
     val colors = MaterialTheme.colorScheme
-    Spacer(Modifier.height(EvenstarDimens.CaptionTop))
-    Box(Modifier.fillMaxWidth().height(EvenstarDimens.SheetDivider).background(lineColor()))
+    if (divider) {
+        Box(Modifier.fillMaxWidth().height(EvenstarDimens.SheetDivider).background(lineColor()))
+    }
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = EvenstarDimens.SettingsLinkRow)
             .clickable(role = Role.Button, onClick = onClick),
+        horizontalArrangement = Arrangement.spacedBy(EvenstarDimens.SettingsRowGap),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
@@ -378,18 +459,33 @@ private fun LinkRow(label: String, summary: String, onClick: () -> Unit) {
             )
             Text(summary, color = colors.onSurfaceVariant, fontSize = EvenstarDimens.CaptionSize)
         }
-        // Chevron vers la droite : celui du haut, tourné.
-        Icon(
-            EvenstarIcons.ChevronUp,
-            null,
-            Modifier.size(EvenstarDimens.ChevronIcon).rotate(RIGHT_ANGLE),
-            tint = colors.onBackground
-        )
+        if (icon != null) {
+            Icon(
+                icon,
+                null,
+                Modifier.size(EvenstarDimens.ChevronIcon),
+                tint = colors.onSurfaceVariant
+            )
+        } else {
+            // Chevron vers la droite : celui du haut, tourné.
+            Icon(
+                EvenstarIcons.ChevronUp,
+                null,
+                Modifier.size(EvenstarDimens.ChevronIcon).rotate(RIGHT_ANGLE),
+                tint = colors.onSurfaceVariant
+            )
+        }
     }
 }
 
 private const val RIGHT_ANGLE = 90f
 private const val TEXT_SAMPLE = "A"
+private val PAGES = listOf(
+    Triple(SettingsPage.APPEARANCE, R.string.appearance, R.string.appearance_summary),
+    Triple(SettingsPage.HOME, R.string.home_section, R.string.home_summary),
+    Triple(SettingsPage.SEARCH, R.string.search_section, R.string.search_summary)
+)
+private val PAGE_TITLES = PAGES.associate { (page, label) -> page to label }
 private val THEMES = listOf(
     ThemeMode.SYSTEM to R.string.theme_system,
     ThemeMode.DARK to R.string.theme_dark,
