@@ -201,9 +201,9 @@ class MainActivity : ComponentActivity() {
                             )
                         )
                     }
-                    if (overlay == Overlay.Settings) {
+                    (overlay as? Overlay.Settings)?.let {
                         val keywords by settingsViewModel.keywords.collectAsStateWithLifecycle()
-                        SettingsSheet(settings, dark, home.time, settingsActions, keywords)
+                        SettingsSheet(settings, dark, home.time, settingsActions, keywords, it.page)
                     }
                     val longPress by longPressViewModel.state.collectAsStateWithLifecycle()
                     longPress?.let { LongPressSheet(it, longPressActions) }
@@ -259,7 +259,8 @@ class MainActivity : ComponentActivity() {
             onManageFavorites = homeViewModel::onManageFavorites,
             onHistoryEnabled = settingsViewModel::onHistoryEnabled,
             onAddKeyword = settingsViewModel::onAddKeyword,
-            onDeleteKeyword = settingsViewModel::onDeleteKeyword
+            onDeleteKeyword = settingsViewModel::onDeleteKeyword,
+            onPage = homeViewModel::onOpenSettings
         )
     }
 

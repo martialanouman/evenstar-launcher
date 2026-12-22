@@ -17,6 +17,7 @@ import app.evenstar.domain.home.ObserveHomeLayout
 import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
 import app.evenstar.domain.usage.LaunchEvent
 import app.evenstar.domain.usage.PurgeOldLaunchEvents
+import app.evenstar.launcher.ui.settings.SettingsPage
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
@@ -103,6 +104,18 @@ class HomeViewModelTest {
         assertEquals(Overlay.ManageFavorites, vm.overlay.value)
         vm.onCloseOverlay()
         assertEquals(Overlay.None, vm.overlay.value)
+    }
+
+    @Test
+    fun `settings open on the list, then on a page, and back to the list`() {
+        val vm = vm()
+
+        vm.onOpenSettings()
+        assertEquals(Overlay.Settings(), vm.overlay.value)
+        vm.onOpenSettings(SettingsPage.SEARCH)
+        assertEquals(Overlay.Settings(SettingsPage.SEARCH), vm.overlay.value)
+        vm.onOpenSettings(null)
+        assertEquals(Overlay.Settings(), vm.overlay.value)
     }
 
     @Test

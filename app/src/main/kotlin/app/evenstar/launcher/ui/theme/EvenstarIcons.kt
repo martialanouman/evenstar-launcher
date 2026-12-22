@@ -13,6 +13,9 @@ object EvenstarIcons {
     val ChevronUp = icon("m18 15-6-6-6 6")
     val ChevronLeft = icon("m15 18-6-6 6-6")
     val Close = icon("M18 6 6 18M6 6l12 12")
+
+    /** Lien qui sort de l'app. */
+    val ExternalLink = icon("M7 17 17 7M8 7h9v9")
     val More = icon(
         "M3.2 12a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0" +
             "M10.2 12a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0" +
