@@ -10,6 +10,9 @@ object EvenstarRules {
     const val FAVORITES_MIN = 5
     const val FAVORITES_MAX = 10
     const val FAVORITE_ROW_HEIGHT_DP = 48f
+
+    /** Ligne d'aperçu de notification sous un favori, au-delà de sa ligne. */
+    const val NOTIFICATION_PREVIEW_HEIGHT_DP = 32f
     const val FAVORITE_TEXT_MIN_SP = 20f
     const val FAVORITE_TEXT_MAX_SP = 40f
     const val DOCK_MIN_FAVORITES = 6

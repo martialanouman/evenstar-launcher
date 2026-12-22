@@ -67,6 +67,8 @@ data class HomeActions(
     val onFrequentClick: (AppKey) -> Unit,
     val onAddFavorite: (AppKey) -> Unit,
     val onLongPress: (InstalledApp) -> Unit,
+    val onOpenNotification: (AppKey) -> Unit = {},
+    val onDismissNotifications: (AppKey) -> Unit = {},
     // Debug seulement : appui long sur l'heure → menu développeur.
     val onSimulateCrash: (() -> Unit)? = null
 )
@@ -139,7 +141,10 @@ fun HomeScreen(
                         editing,
                         onClick = actions.onFavoriteClick,
                         onLongPress = actions.onLongPress,
-                        onRemove = actions.onRemoveFavorite
+                        onRemove = actions.onRemoveFavorite,
+                        previews = state.previews,
+                        onOpenNotification = actions.onOpenNotification,
+                        onDismissNotifications = actions.onDismissNotifications
                     )
                     FrequentRow(
                         state.frequent,

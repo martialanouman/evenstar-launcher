@@ -10,6 +10,7 @@ import app.evenstar.domain.usage.LaunchEventStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 class ObserveHomeLayout(
@@ -23,15 +24,19 @@ class ObserveHomeLayout(
     private val compute = ComputeHomeLayout(ComputeFavoriteCapacity(), SortAndSizeFavorites())
 
     // ponytail: fenêtre d'usage fixée à l'abonnement ; elle glisse au prochain retour sur l'accueil.
-    operator fun invoke(heightDp: Flow<Float>, fontScale: Flow<Float>): Flow<HomeLayout> = combine(
+    operator fun invoke(
+        heightDp: Flow<Float>,
+        fontScale: Flow<Float>,
+        previewRows: Flow<Int> = flowOf(0)
+    ): Flow<HomeLayout> = combine(
         // Apps par défaut relues quand les apps installées changent (nouveau navigateur…).
         // ponytail: 4 appels PackageManager sur le fil de l'appelant, rapides et sans disque.
         catalog.apps.map { it to defaultDock.packages() },
         favorites.favorites(DEFAULT_PROFILE_ID),
         events.scoresSince(clock.now() - EvenstarRules.USAGE_WINDOW),
-        combine(heightDp, fontScale, ::Pair),
+        combine(heightDp, fontScale, previewRows.distinctUntilChanged(), ::Triple),
         settings.settings.map { it.dockEnabled }.distinctUntilChanged()
-    ) { (installed, dock), favs, scores, (height, scale), dockEnabled ->
-        compute(HomeInput(installed, favs, scores, height, scale, dock, dockEnabled))
+    ) { (installed, dock), favs, scores, (height, scale, previews), dockEnabled ->
+        compute(HomeInput(installed, favs, scores, height, scale, dock, dockEnabled, previews))
     }
 }

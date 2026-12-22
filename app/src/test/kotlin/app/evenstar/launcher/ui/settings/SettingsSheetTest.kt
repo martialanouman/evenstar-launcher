@@ -1,5 +1,6 @@
 package app.evenstar.launcher.ui.settings
 
+import android.app.NotificationManager
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
@@ -20,6 +21,7 @@ import app.evenstar.domain.settings.Accent
 import app.evenstar.domain.settings.Settings
 import app.evenstar.domain.settings.ThemeMode
 import app.evenstar.domain.settings.WallpaperMode
+import app.evenstar.launcher.adapter.notifications.EvenstarNotificationListener
 import app.evenstar.launcher.adapter.pause.PauseAccessibilityService
 import app.evenstar.launcher.ui.theme.EvenstarTheme
 import java.time.LocalTime
@@ -28,6 +30,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class SettingsSheetTest {
@@ -66,7 +69,9 @@ class SettingsSheetTest {
                         onPauseApp = { key, on -> events += "pause ${key.packageName} $on" },
                         onPauseDelay = { events += "delay $it" },
                         onPauseSchedule = { events += it },
-                        onOpenAccessibility = { events += "accessibility" }
+                        onOpenAccessibility = { events += "accessibility" },
+                        onNotificationPreviews = { events += "previews $it" },
+                        onOpenNotificationAccess = { events += "notification access" }
                     ),
                     page = page,
                     contactsAccess = contactsAccess,
@@ -247,6 +252,37 @@ class SettingsSheetTest {
         show(page = SettingsPage.PAUSE)
 
         compose.onNodeWithText("Activé", substring = true).performScrollTo().assertExists()
+    }
+
+    @Test
+    fun `turning previews on asks Android for notification access`() {
+        show(page = SettingsPage.HOME)
+
+        compose.onNodeWithText("Aperçus de notifications").performClick()
+
+        assertEquals(listOf("previews true", "notification access"), events)
+    }
+
+    @Test
+    fun `previews on without access point to Android settings`() {
+        show(Settings(notificationPreviews = true), page = SettingsPage.HOME)
+
+        compose.onNodeWithText("Accès aux notifications coupé").performScrollTo().performClick()
+
+        assertEquals(listOf("notification access"), events)
+    }
+
+    @Test
+    fun `no warning once Android grants the access`() {
+        shadowOf(compose.activity.getSystemService(NotificationManager::class.java))
+            .setNotificationListenerAccessGranted(
+                ComponentName(compose.activity, EvenstarNotificationListener::class.java),
+                true
+            )
+
+        show(Settings(notificationPreviews = true), page = SettingsPage.HOME)
+
+        compose.onNodeWithText("Accès aux notifications coupé").assertDoesNotExist()
     }
 
     private val youtube =

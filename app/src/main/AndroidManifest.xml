@@ -45,6 +45,17 @@
             android:name=".adapter.pause.PauseReminderReceiver"
             android:exported="false" />
 
+        <!-- Aperçus de notifications, accès accordé dans les réglages d'Android. -->
+        <service
+            android:name=".adapter.notifications.EvenstarNotificationListener"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <!-- « Pause partout », activé par l'utilisateur dans les réglages d'accessibilité. -->
         <service
             android:name=".adapter.pause.PauseAccessibilityService"

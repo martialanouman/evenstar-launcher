@@ -137,6 +137,18 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `notification previews persist and open Android access settings`() = runTest {
+        vm.onNotificationPreviews(true)
+        vm.onOpenNotificationAccess()
+
+        assertTrue(store.settings.value.notificationPreviews)
+        assertEquals(
+            listOf(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
+            external.systemSettingsOpened
+        )
+    }
+
+    @Test
     fun `pause everywhere opens Android accessibility settings`() {
         vm.onOpenAccessibility()
 

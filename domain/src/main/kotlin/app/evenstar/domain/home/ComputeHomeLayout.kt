@@ -15,7 +15,9 @@ data class HomeInput(
     val availableHeightDp: Float,
     val fontScale: Float,
     val dockPackages: Map<DockRole, String> = emptyMap(),
-    val dockEnabled: Boolean = true
+    val dockEnabled: Boolean = true,
+    /** Aperçus de notifications affichés sous des favoris. */
+    val previewRows: Int = 0
 )
 
 /** Favoris visibles (les plus utilisés qui tiennent), dock et apps fréquentes. */
@@ -28,7 +30,8 @@ class ComputeHomeLayout(
     operator fun invoke(input: HomeInput): HomeLayout {
         val installed = input.installed.associateBy { it.key }
         val favoritesHeight = input.availableHeightDp - EvenstarRules.FREQUENT_ROW_HEIGHT_DP -
-            EvenstarRules.ALL_APPS_ROW_HEIGHT_DP
+            EvenstarRules.ALL_APPS_ROW_HEIGHT_DP -
+            input.previewRows * EvenstarRules.NOTIFICATION_PREVIEW_HEIGHT_DP
         val withDock = capacity(favoritesHeight - EvenstarRules.DOCK_ROW_HEIGHT_DP, input.fontScale)
         val dock = dockSelection(dockApps(input), withDock, input.dockEnabled)
         // Une app désinstallée reste favorite jusqu'au nettoyage : on l'ignore.

@@ -31,6 +31,8 @@ import app.evenstar.domain.home.ComputeHomeLayout
 import app.evenstar.domain.home.DockRole
 import app.evenstar.domain.home.HomeInput
 import app.evenstar.domain.home.SortAndSizeFavorites
+import app.evenstar.domain.notifications.NotificationItem
+import app.evenstar.domain.notifications.NotificationPreview
 import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
 import app.evenstar.domain.search.AppResult
 import app.evenstar.domain.search.ContactResult
@@ -98,6 +100,14 @@ class ScreenshotTest {
     @Test
     @Config(qualifiers = "w390dp-h844dp$DEVICE")
     fun phone() = capture("home_390x844")
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp$DEVICE")
+    fun previews() = capture("home_390x844_previews") { Home(previews = true) }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp$DEVICE")
+    fun smallPreviews() = capture("home_360x640_previews") { Home(previews = true) }
 
     @Test
     @Config(qualifiers = "w600dp-h1000dp$DEVICE")
@@ -428,7 +438,7 @@ class ScreenshotTest {
 
     /** Accueil avec 7 favoris : la capacité suit la hauteur réelle, comme dans l'app. */
     @Composable
-    private fun Home(editing: Boolean = false) {
+    private fun Home(editing: Boolean = false, previews: Boolean = false) {
         var area by remember { mutableStateOf(0f to 1f) }
         val apps = (FAVORITE_USES.keys + DOCK_APPS.values + FREQUENT_USES.keys).map {
             InstalledApp(AppKey("pkg.$it", "Main", UserProfileKind.PERSONAL), it)
@@ -443,7 +453,8 @@ class ScreenshotTest {
                 ),
                 availableHeightDp = area.first,
                 fontScale = area.second,
-                dockPackages = DOCK_APPS.mapValues { "pkg.${it.value}" }
+                dockPackages = DOCK_APPS.mapValues { "pkg.${it.value}" },
+                previewRows = if (previews) 2 else 0
             )
         )
         HomeScreen(
@@ -452,7 +463,8 @@ class ScreenshotTest {
                 layout.favorites,
                 layout.hiddenFavoriteCount,
                 layout.frequent,
-                layout.dock
+                layout.dock,
+                if (previews) previewsOf(apps) else emptyMap()
             ),
             editing,
             HomeActions(
@@ -467,6 +479,35 @@ class ScreenshotTest {
                 onAddFavorite = {},
                 onLongPress = {}
             )
+        )
+    }
+
+    /** Les messages de la maquette : 3 de WhatsApp, 1 de Gmail. */
+    private fun previewsOf(apps: List<InstalledApp>): Map<AppKey, NotificationPreview> {
+        fun preview(
+            label: String,
+            from: String,
+            text: String,
+            count: Int
+        ): Pair<AppKey, NotificationPreview> {
+            val key = apps.first { it.label == label }.key
+            val item = NotificationItem(
+                label,
+                key.packageName,
+                key.profile,
+                from,
+                text,
+                Instant.EPOCH,
+                "msg",
+                isConversation = true,
+                importanceHigh = false,
+                canReply = true
+            )
+            return key to NotificationPreview(item, List(count) { "$label$it" })
+        }
+        return mapOf(
+            preview("WhatsApp", "Awa Koné", "On se retrouve à 19h ?", 3),
+            preview("Gmail", "Banque", "Votre relevé de novembre est disponible", 1)
         )
     }
 

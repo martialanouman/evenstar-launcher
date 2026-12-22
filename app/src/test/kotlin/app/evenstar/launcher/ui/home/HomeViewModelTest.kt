@@ -4,9 +4,11 @@ import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.apps.LaunchApp
 import app.evenstar.domain.apps.LaunchOrigin
 import app.evenstar.domain.common.AppKey
+import app.evenstar.domain.common.EvenstarRules
 import app.evenstar.domain.common.UserProfileKind
 import app.evenstar.domain.fakes.FakeAppCatalog
 import app.evenstar.domain.fakes.FakeClock
+import app.evenstar.domain.fakes.FakeNotificationFeed
 import app.evenstar.domain.fakes.InMemoryFavoriteStore
 import app.evenstar.domain.fakes.InMemoryLaunchEventStore
 import app.evenstar.domain.fakes.InMemoryPauseEventStore
@@ -16,9 +18,11 @@ import app.evenstar.domain.fakes.RecordingAppLauncher
 import app.evenstar.domain.favorites.AddFavorite
 import app.evenstar.domain.favorites.RemoveFavorite
 import app.evenstar.domain.home.ObserveHomeLayout
+import app.evenstar.domain.notifications.NotificationItem
 import app.evenstar.domain.pause.PauseGate
 import app.evenstar.domain.pause.PauseRule
 import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
+import app.evenstar.domain.settings.Settings
 import app.evenstar.domain.usage.LaunchEvent
 import app.evenstar.domain.usage.PurgeOldLaunchEvents
 import app.evenstar.launcher.ui.pause.PauseRequester
@@ -48,6 +52,8 @@ class HomeViewModelTest {
     private val catalog = FakeAppCatalog(listOf(a, b))
     private val pauseRules = InMemoryPauseRuleStore()
     private val pauses = mutableListOf<Triple<AppKey, LaunchOrigin, Duration>>()
+    private val settings = InMemorySettingsStore(Settings(notificationPreviews = true))
+    private val notifications = FakeNotificationFeed()
 
     // Le délai d'annulation n'avance jamais : le retrait reste en attente.
     private val removeFavorite = RemoveFavorite(favorites, TestScope())
@@ -72,12 +78,28 @@ class HomeViewModelTest {
             ),
             AddFavorite(favorites, clock),
             removeFavorite,
-            PauseRequester { key, origin, delay -> pauses += Triple(key, origin, delay) }
+            PauseRequester { key, origin, delay -> pauses += Triple(key, origin, delay) },
+            settings,
+            notifications,
+            notifications
         )
     }
 
     private suspend fun favorite(vararg apps: InstalledApp) =
         apps.forEach { favorites.add(it.key, DEFAULT_PROFILE_ID, now) }
+
+    private fun message(key: String, app: InstalledApp, at: Long) = NotificationItem(
+        key,
+        app.key.packageName,
+        app.key.profile,
+        "Awa Koné",
+        "On se retrouve à 19h ?",
+        Instant.ofEpochSecond(at),
+        "msg",
+        isConversation = true,
+        importanceHigh = false,
+        canReply = true
+    )
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -194,5 +216,86 @@ class HomeViewModelTest {
 
         vm.onUndoRemove()
         assertEquals(2, vm.state.first { it.favorites.size == 2 }.favorites.size)
+    }
+
+    @Test
+    fun `urgent notification of a favorite shows under it`() = runTest {
+        favorite(a)
+        notifications.items.value = listOf(message("n1", a, 1), message("n2", a, 2))
+
+        val preview = vm().state.first { it.previews.isNotEmpty() }.previews.getValue(a.key)
+
+        assertEquals("n2", preview.latest.key)
+        assertEquals(2, preview.count)
+    }
+
+    @Test
+    fun `no preview while the setting is off`() = runTest {
+        favorite(a)
+        notifications.items.value = listOf(message("n1", a, 1))
+        settings.update { it.copy(notificationPreviews = false) }
+
+        val vm = vm()
+
+        assertEquals(emptyMap<AppKey, Any>(), vm.state.first { it.favorites.isNotEmpty() }.previews)
+    }
+
+    @Test
+    fun `no preview once Android cuts the access`() = runTest {
+        favorite(a)
+        notifications.items.value = listOf(message("n1", a, 1))
+        notifications.connected.value = false
+
+        val vm = vm()
+
+        assertEquals(emptyMap<AppKey, Any>(), vm.state.first { it.favorites.isNotEmpty() }.previews)
+    }
+
+    @Test
+    fun `tapping the preview opens the latest notification`() = runTest {
+        favorite(a)
+        notifications.items.value = listOf(message("n1", a, 1), message("n2", a, 2))
+        val vm = vm()
+        vm.state.first { it.previews.isNotEmpty() }
+
+        vm.onOpenNotification(a.key)
+
+        assertEquals(listOf("n2"), notifications.opened)
+    }
+
+    @Test
+    fun `clear dismisses every notification of the app`() = runTest {
+        favorite(a, b)
+        notifications.items.value =
+            listOf(message("n1", a, 1), message("n2", a, 2), message("n3", b, 3))
+        val vm = vm()
+        vm.state.first { it.previews.isNotEmpty() }
+
+        vm.onDismissNotifications(a.key)
+
+        assertEquals(listOf("n3"), notifications.items.value.map { it.key })
+    }
+
+    @Test
+    fun `space is kept for previews so the dock is never squeezed`() = runTest {
+        val apps = (1..7).map { app("F$it") }
+        catalog.apps.value = apps
+        favorite(*apps.toTypedArray())
+        val vm = vm()
+        // Six lignes de favoris tiennent, avec moins d'un aperçu de marge.
+        vm.onFavoritesArea(
+            EvenstarRules.FREQUENT_ROW_HEIGHT_DP + EvenstarRules.ALL_APPS_ROW_HEIGHT_DP +
+                6 * EvenstarRules.FAVORITE_ROW_HEIGHT_DP + MARGIN_DP,
+            1f
+        )
+        assertEquals(6, vm.state.first { it.favorites.isNotEmpty() }.favorites.size)
+
+        notifications.items.value = listOf(message("n1", apps.first(), 1))
+
+        assertEquals(5, vm.state.first { it.previews.isNotEmpty() }.favorites.size)
+    }
+
+    private companion object {
+        const val MARGIN_DP = 8f
     }
 }

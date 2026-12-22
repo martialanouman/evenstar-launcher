@@ -2,11 +2,14 @@ package app.evenstar.domain.home
 
 import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.common.AppKey
+import app.evenstar.domain.common.EvenstarRules
 import app.evenstar.domain.common.UserProfileKind
 import app.evenstar.domain.favorites.Favorite
 import app.evenstar.domain.usage.UsageScores
 import java.time.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ComputeHomeLayoutTest {
@@ -42,6 +45,21 @@ class ComputeHomeLayoutTest {
 
         assertEquals((3..7).map(::app), layout.favorites.map { it.app })
         assertEquals(2, layout.hiddenFavoriteCount)
+    }
+
+    @Test
+    fun `preview lines take their height before the dock is placed`() {
+        val apps = (1..7).map(::app)
+        val height = EvenstarRules.FREQUENT_ROW_HEIGHT_DP + EvenstarRules.ALL_APPS_ROW_HEIGHT_DP +
+            EvenstarRules.DOCK_ROW_HEIGHT_DP + 6 * EvenstarRules.FAVORITE_ROW_HEIGHT_DP
+        val scores = UsageScores(emptyMap())
+
+        val without = compute(input(apps, apps, scores, height))
+        val with = compute(input(apps, apps, scores, height).copy(previewRows = 1))
+
+        assertEquals(6, without.favorites.size)
+        assertNotNull(without.dock)
+        assertNull(with.dock)
     }
 
     @Test
