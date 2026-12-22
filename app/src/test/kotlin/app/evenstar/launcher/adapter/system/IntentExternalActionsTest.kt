@@ -1,6 +1,11 @@
 package app.evenstar.launcher.adapter.system
 
 import android.app.Application
+import android.app.SearchManager
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.pm.ResolveInfo
+import android.net.Uri
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
@@ -18,5 +23,34 @@ class IntentExternalActionsTest {
         IntentExternalActions(context).openDigitalWellbeing()
 
         assertEquals(Settings.ACTION_SETTINGS, shadowOf(context).nextStartedActivity.action)
+    }
+
+    @Test
+    fun `web search asks Android for a search app`() {
+        IntentExternalActions(context).webSearch("météo Abidjan")
+
+        val started = shadowOf(context).nextStartedActivity
+        assertEquals(Intent.ACTION_WEB_SEARCH, started.action)
+        assertEquals("météo Abidjan", started.getStringExtra(SearchManager.QUERY))
+    }
+
+    @Test
+    fun `web search falls back to the browser without a search app`() {
+        val browser = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("https://www.google.com/search?q=m%C3%A9t%C3%A9o%20Abidjan")
+        )
+        val info = ResolveInfo().apply {
+            activityInfo = ActivityInfo().apply {
+                packageName = "browser"
+                name = "Browser"
+            }
+        }
+        shadowOf(context.packageManager).addResolveInfoForIntent(browser, info)
+        shadowOf(context).checkActivities(true)
+
+        IntentExternalActions(context).webSearch("météo Abidjan")
+
+        assertEquals(browser.data, shadowOf(context).nextStartedActivity.data)
     }
 }

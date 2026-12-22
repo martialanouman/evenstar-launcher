@@ -1,11 +1,23 @@
 package app.evenstar.launcher.adapter.system
 
+import android.app.SearchManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import app.evenstar.domain.common.ExternalActions
 
 class IntentExternalActions(private val context: Context) : ExternalActions {
+    override fun webSearch(query: String) {
+        try {
+            start(Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, query))
+        } catch (_: ActivityNotFoundException) {
+            // Sans app de recherche (pas d'app Google), le navigateur par défaut fait l'affaire.
+            start(Intent(Intent.ACTION_VIEW, Uri.parse(WEB_SEARCH_URL + Uri.encode(query))))
+        }
+    }
+
     override fun openDigitalWellbeing() {
         val wellbeing = WELLBEING_SCREENS
             .map { (pkg, activity) -> Intent().setClassName(pkg, activity) }
@@ -18,6 +30,8 @@ class IntentExternalActions(private val context: Context) : ExternalActions {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
     private companion object {
+        const val WEB_SEARCH_URL = "https://www.google.com/search?q="
+
         // ponytail: écrans connus de Samsung et Google ; ajouter ici un autre constructeur au besoin.
         // Samsung : seule entrée exportée (LauncherActivity est un alias désactivé, vérifié sur S24).
         val WELLBEING_SCREENS = listOf(

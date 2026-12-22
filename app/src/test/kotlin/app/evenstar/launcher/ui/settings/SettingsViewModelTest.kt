@@ -1,6 +1,7 @@
 package app.evenstar.launcher.ui.settings
 
 import app.evenstar.domain.fakes.InMemorySettingsStore
+import app.evenstar.domain.fakes.RecordingExternalActions
 import app.evenstar.domain.settings.Accent
 import app.evenstar.domain.settings.Settings
 import app.evenstar.domain.settings.WallpaperMode
@@ -15,8 +16,8 @@ import org.junit.Test
 
 class SettingsViewModelTest {
     private val store = InMemorySettingsStore()
-    private var wellbeing = 0
-    private val vm by lazy { SettingsViewModel(store) { wellbeing++ } }
+    private val external = RecordingExternalActions()
+    private val vm by lazy { SettingsViewModel(store, external) }
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -40,6 +41,6 @@ class SettingsViewModelTest {
     fun `wellbeing link opens the external screen`() {
         vm.onOpenWellbeing()
 
-        assertEquals(1, wellbeing)
+        assertEquals(1, external.wellbeingOpened)
     }
 }

@@ -13,8 +13,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import app.evenstar.domain.apps.AppShortcut
 import app.evenstar.domain.apps.InstalledApp
@@ -29,11 +31,16 @@ import app.evenstar.domain.home.DockRole
 import app.evenstar.domain.home.HomeInput
 import app.evenstar.domain.home.SortAndSizeFavorites
 import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
+import app.evenstar.domain.search.AppResult
+import app.evenstar.domain.search.SearchSection
+import app.evenstar.domain.search.SectionResults
+import app.evenstar.domain.search.WebResult
 import app.evenstar.domain.settings.Accent
 import app.evenstar.domain.settings.Settings
 import app.evenstar.domain.settings.WallpaperMode
 import app.evenstar.domain.usage.UsageScores
 import app.evenstar.launcher.ui.drawer.DrawerScreen
+import app.evenstar.launcher.ui.drawer.DrawerSearch
 import app.evenstar.launcher.ui.home.HomeActions
 import app.evenstar.launcher.ui.home.HomeScreen
 import app.evenstar.launcher.ui.home.HomeUiState
@@ -105,7 +112,35 @@ class ScreenshotTest {
             onAppClick = {},
             onClose = {},
             favorites = setOf(withRecents.recents.first().key),
-            onToggleFavorite = {}
+            onToggleFavorite = {},
+            search = DrawerSearch(emptyList(), {}, {}, {})
+        )
+    }
+
+    /** « ca » : préfixe (Calculatrice) devant sous-séquence (Appareil photo), web en dernier. */
+    @Test
+    @Config(qualifiers = "w390dp-h844dp$DEVICE")
+    fun search() = capture("drawer_390x844_search", act = {
+        compose.onNode(hasSetTextAction()).performTextInput("ca")
+    }) {
+        val apps = sampleDrawer.sections.flatMap { it.apps }
+        val results = listOf("Calculatrice", "Appareil photo").map { label ->
+            AppResult(apps.first { it.label == label }, 0)
+        }
+        DrawerScreen(
+            sampleDrawer,
+            onAppClick = {},
+            onClose = {},
+            onLongPress = {},
+            search = DrawerSearch(
+                listOf(
+                    SectionResults(SearchSection.APPS, results),
+                    SectionResults(SearchSection.WEB, listOf(WebResult("ca")))
+                ),
+                {},
+                {},
+                {}
+            )
         )
     }
 
@@ -191,6 +226,7 @@ class ScreenshotTest {
         name: String,
         fontScale: Float = 1f,
         wallpaper: Color = WALLPAPER_STAND_IN,
+        act: () -> Unit = {},
         screen: @Composable () -> Unit = { Home() }
     ) {
         compose.setContent {
@@ -203,6 +239,7 @@ class ScreenshotTest {
                 }
             }
         }
+        act()
         compose.onRoot().captureRoboImage("src/test/snapshots/$name.png")
     }
 

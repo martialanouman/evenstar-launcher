@@ -28,6 +28,7 @@ import app.evenstar.domain.settings.Settings
 import app.evenstar.domain.settings.ThemeMode
 import app.evenstar.domain.settings.WallpaperMode
 import app.evenstar.launcher.ui.drawer.DrawerScreen
+import app.evenstar.launcher.ui.drawer.DrawerSearch
 import app.evenstar.launcher.ui.drawer.DrawerViewModel
 import app.evenstar.launcher.ui.home.HomeActions
 import app.evenstar.launcher.ui.home.HomeScreen
@@ -39,6 +40,7 @@ import app.evenstar.launcher.ui.longpress.LongPressActions
 import app.evenstar.launcher.ui.longpress.LongPressSheet
 import app.evenstar.launcher.ui.longpress.LongPressViewModel
 import app.evenstar.launcher.ui.safety.SafeModeScreen
+import app.evenstar.launcher.ui.search.SearchViewModel
 import app.evenstar.launcher.ui.settings.SettingsActions
 import app.evenstar.launcher.ui.settings.SettingsSheet
 import app.evenstar.launcher.ui.settings.SettingsViewModel
@@ -77,6 +79,14 @@ class MainActivity : ComponentActivity() {
                     container.removeFavorite,
                     container.buildDrawerSections
                 )
+            }
+        }
+    }
+
+    private val searchViewModel: SearchViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                SearchViewModel(container.search, container.launchApp, container.externalActions)
             }
         }
     }
@@ -163,13 +173,20 @@ class MainActivity : ComponentActivity() {
                         exit = fadeOut(tween(EvenstarDimens.DRAWER_ANIMATION_MILLIS))
                     ) {
                         val drawer by drawerViewModel.state.collectAsStateWithLifecycle()
+                        val results by searchViewModel.results.collectAsStateWithLifecycle()
                         DrawerScreen(
                             drawer.content,
                             drawerViewModel::onAppClick,
                             homeViewModel::onCloseOverlay,
                             favorites = drawer.favorites,
                             onToggleFavorite = drawerViewModel::onToggleFavorite,
-                            onLongPress = longPressViewModel::onLongPress
+                            onLongPress = longPressViewModel::onLongPress,
+                            search = DrawerSearch(
+                                results,
+                                searchViewModel::onQueryChange,
+                                searchViewModel::onResultClick,
+                                searchViewModel::onSubmit
+                            )
                         )
                     }
                     if (overlay == Overlay.Settings) {

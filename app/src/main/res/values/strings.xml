@@ -3,6 +3,13 @@
     <string name="all_apps">Toutes les apps</string>
     <string name="back_to_home">Retour à l\'accueil</string>
     <string name="recents">RÉCENTS</string>
+    <string name="search_hint">Rechercher…</string>
+    <string name="search_label">Rechercher une app ou sur le web</string>
+    <string name="clear_search">Effacer la recherche</string>
+    <string name="search_section_apps">APPLICATIONS</string>
+    <string name="search_section_web">CONTINUER AVEC</string>
+    <string name="search_web">Chercher « %1$s » sur le web</string>
+    <string name="search_actions">Actions pour %1$s</string>
     <string name="go_to_letter">Aller à la lettre %1$s</string>
     <string name="safe_mode_title">Evenstar a planté deux fois de suite</string>
     <string name="safe_mode_body">Mode secours : seul le tiroir d\'apps reste disponible.</string>
