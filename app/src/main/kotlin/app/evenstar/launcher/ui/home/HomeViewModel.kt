@@ -8,6 +8,7 @@ import app.evenstar.domain.apps.LaunchApp
 import app.evenstar.domain.apps.LaunchOrigin
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.Clock
+import app.evenstar.domain.common.EvenstarRules
 import app.evenstar.domain.favorites.AddFavorite
 import app.evenstar.domain.favorites.RemoveFavorite
 import app.evenstar.domain.home.DockApp
@@ -19,6 +20,8 @@ import app.evenstar.domain.notifications.NotificationActions
 import app.evenstar.domain.notifications.NotificationFeed
 import app.evenstar.domain.notifications.NotificationItem
 import app.evenstar.domain.notifications.NotificationPreview
+import app.evenstar.domain.notifications.SummaryBadge
+import app.evenstar.domain.notifications.SummaryPolicy
 import app.evenstar.domain.notifications.UrgencyClassifier
 import app.evenstar.domain.settings.SettingsStore
 import app.evenstar.domain.usage.PurgeOldLaunchEvents
@@ -46,8 +49,21 @@ data class HomeUiState(
     val frequent: List<InstalledApp> = emptyList(),
     /** null : dock masqué. */
     val dock: List<DockApp>? = null,
-    val previews: Map<AppKey, NotificationPreview> = emptyMap()
+    val previews: Map<AppKey, NotificationPreview> = emptyMap(),
+    /** null : avant l'heure du résumé, ou rien d'autre que de l'urgent. */
+    val summary: SummaryBadge? = null,
+    val summaryApps: List<SummaryEntry> = emptyList()
 )
+
+/** Une ligne du résumé : « YouTube · 3 ». [label] null : app système, sans icône dans le tiroir. */
+data class SummaryEntry(val label: String?, val count: Int)
+
+/** Issue de la dernière réponse rapide. */
+sealed interface ReplyStatus {
+    data class Sent(val to: String) : ReplyStatus
+
+    data object Failed : ReplyStatus
+}
 
 class HomeViewModel(
     private val clock: Clock,
@@ -62,6 +78,7 @@ class HomeViewModel(
     feed: NotificationFeed,
     private val notificationActions: NotificationActions
 ) : ViewModel() {
+
     private val attachPreviews = AttachPreviews()
 
     /** Vide si les aperçus sont coupés dans Evenstar ou par Android. */
@@ -93,8 +110,9 @@ class HomeViewModel(
         time,
         observeHomeLayout(favoritesHeightDp, fontScale, urgentApps),
         removeFavorite.pending,
-        notifications
-    ) { time, layout, pending, items -> uiState(time, layout, pending, items) }
+        notifications,
+        catalog.apps
+    ) { time, layout, pending, items, apps -> uiState(time, layout, pending, items, apps) }
         .stateIn(viewModelScope, WhileUiSubscribed, HomeUiState(currentTime()))
 
     /** App dont le retrait est encore annulable. */
@@ -104,6 +122,9 @@ class HomeViewModel(
 
     private val _overlay = MutableStateFlow<Overlay>(Overlay.None)
     val overlay: StateFlow<Overlay> = _overlay.asStateFlow()
+
+    private val _replyStatus = MutableStateFlow<ReplyStatus?>(null)
+    val replyStatus: StateFlow<ReplyStatus?> = _replyStatus.asStateFlow()
 
     fun onOpenDrawer() {
         _overlay.value = Overlay.Drawer
@@ -146,8 +167,39 @@ class HomeViewModel(
 
     fun onUndoRemove() = removeFavorite.undo()
 
+    fun onShowNotification(app: AppKey) {
+        _replyStatus.value = null
+        _overlay.value = Overlay.Notification(app)
+    }
+
     fun onOpenNotification(app: AppKey) {
         state.value.previews[app]?.let { notificationActions.open(it.latest.key) }
+        _overlay.value = Overlay.None
+    }
+
+    /** Répond au message en aperçu, le plus récent. */
+    fun onReply(app: AppKey, text: String) {
+        val latest = state.value.previews[app]?.latest ?: return
+        if (notificationActions.reply(latest.key, text)) {
+            _replyStatus.value = ReplyStatus.Sent(latest.title)
+            _overlay.value = Overlay.None
+        } else {
+            _replyStatus.value = ReplyStatus.Failed
+        }
+    }
+
+    /** Le message « Réponse envoyée » a été lu. */
+    fun onReplyStatusShown() {
+        _replyStatus.value = null
+    }
+
+    fun onShowSummary() {
+        _overlay.value = Overlay.NotificationSummary
+    }
+
+    fun onClearSummary() {
+        state.value.summary?.items?.forEach { notificationActions.dismiss(it.key) }
+        _overlay.value = Overlay.None
     }
 
     /** « Effacer » : toutes les notifications urgentes de l'app, comme dans la barre d'état. */
@@ -163,16 +215,34 @@ class HomeViewModel(
         time: LocalTime,
         layout: HomeLayout,
         pending: AppKey?,
-        notifications: List<NotificationItem>
-    ) = HomeUiState(
-        time,
-        // Retiré à l'écran tout de suite ; « Annuler » le fait revenir.
-        layout.favorites.filterNot { it.app.key == pending },
-        layout.hiddenFavoriteCount,
-        layout.frequent,
-        layout.dock,
-        attachPreviews(layout, notifications)
-    )
+        notifications: List<NotificationItem>,
+        apps: List<InstalledApp>
+    ): HomeUiState {
+        val summary =
+            SummaryPolicy.visibleSummary(notifications, time, EvenstarRules.SUMMARY_DEFAULT_TIME)
+        return HomeUiState(
+            time,
+            // Retiré à l'écran tout de suite ; « Annuler » le fait revenir.
+            layout.favorites.filterNot { it.app.key == pending },
+            layout.hiddenFavoriteCount,
+            layout.frequent,
+            layout.dock,
+            attachPreviews(layout, notifications),
+            summary,
+            summary?.let { summaryApps(it, apps) }.orEmpty()
+        )
+    }
+
+    /** Par app, la plus chargée d'abord. */
+    private fun summaryApps(summary: SummaryBadge, apps: List<InstalledApp>) =
+        summary.items.groupBy { it.packageName to it.profile }
+            .map { (owner, items) ->
+                val label = apps.find {
+                    it.key.packageName == owner.first && it.key.profile == owner.second
+                }?.label
+                SummaryEntry(label, items.size)
+            }
+            .sortedByDescending { it.count }
 
     private fun currentTime() =
         LocalTime.ofInstant(clock.now(), clock.zone()).truncatedTo(ChronoUnit.MINUTES)

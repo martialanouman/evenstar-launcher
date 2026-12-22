@@ -1,7 +1,12 @@
 package app.evenstar.launcher.adapter.notifications
 
 import android.app.ActivityOptions
+import android.app.Notification
 import android.app.PendingIntent
+import android.app.RemoteInput
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
 import app.evenstar.domain.notifications.NotificationActions
 import app.evenstar.domain.notifications.NotificationFeed
 import app.evenstar.domain.notifications.NotificationItem
@@ -9,11 +14,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Une notification et ce qu'elle ouvre. */
-data class Posted(val item: NotificationItem, val contentIntent: PendingIntent?)
+/** Une notification, ce qu'elle ouvre et son action « Répondre ». */
+data class Posted(
+    val item: NotificationItem,
+    val contentIntent: PendingIntent?,
+    val reply: Notification.Action? = null
+)
 
 /** Alimenté par [EvenstarNotificationListener] ; tout reste en mémoire. */
-class ListenerNotificationFeed :
+class ListenerNotificationFeed(private val context: Context) :
     NotificationFeed,
     NotificationActions {
     private val posted = LinkedHashMap<String, Posted>()
@@ -62,6 +71,15 @@ class ListenerNotificationFeed :
             .toBundle()
         // L'app peut avoir annulé l'intent entre-temps : rien à ouvrir.
         runCatching { posted[key]?.contentIntent?.send(options) }
+    }
+
+    override fun reply(key: String, text: String): Boolean {
+        val action = posted[key]?.reply ?: return false
+        val inputs = action.remoteInputs
+        val results = Bundle().apply { inputs.forEach { putCharSequence(it.resultKey, text) } }
+        val filled = Intent().also { RemoteInput.addResultsToIntent(inputs, it, results) }
+        // L'app peut avoir annulé l'intent entre-temps.
+        return runCatching { action.actionIntent.send(context, 0, filled) }.isSuccess
     }
 
     override fun dismiss(key: String) {

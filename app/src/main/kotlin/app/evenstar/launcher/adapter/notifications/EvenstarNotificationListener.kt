@@ -35,6 +35,11 @@ class EvenstarNotificationListener : NotificationListenerService() {
             importanceHigh = ranked && ranking.importance >= NotificationManager.IMPORTANCE_HIGH,
             conversation = ranked && ranking.isConversation
         ) ?: return null
-        return Posted(item, sbn.notification.contentIntent)
+        val notification = sbn.notification
+        return Posted(
+            item,
+            notification.contentIntent,
+            NotificationMapper.replyAction(notification)
+        )
     }
 }

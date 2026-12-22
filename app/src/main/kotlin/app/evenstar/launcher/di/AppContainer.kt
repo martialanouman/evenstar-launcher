@@ -111,7 +111,7 @@ class AppContainer(context: Context) {
     val shouldInterceptForeground =
         ShouldInterceptForeground(pauseRules, pauseGate, context.packageName)
     val pauseOverlay = ActivityPauseOverlayLauncher(context)
-    val notificationFeed = ListenerNotificationFeed()
+    val notificationFeed = ListenerNotificationFeed(context)
     val completePause = CompletePause(pauseEvents, AlarmPauseReminder(context), clock)
     val externalActions: ExternalActions = IntentExternalActions(context)
     val observeHomeLayout = ObserveHomeLayout(

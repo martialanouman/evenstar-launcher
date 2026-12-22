@@ -205,7 +205,27 @@
         <item quantity="other">%1$s, %2$d notifications</item>
     </plurals>
     <string name="notification_previews">Aperçus de notifications</string>
-    <string name="notification_previews_summary">Le dernier message sous l\'app favorite. Accès aux notifications Android requis. Rien ne quitte l\'appareil.</string>
+    <string name="notification_previews_summary">Le dernier message sous l\'app favorite, et un résumé à 18:00 des notifications non urgentes. Accès aux notifications Android requis. Rien ne quitte l\'appareil.</string>
+    <string name="notification_sheet">Message de %1$s</string>
+    <string name="reply_hint">Répondre…</string>
+    <string name="reply_to">Répondre à %1$s</string>
+    <string name="send">Envoyer</string>
+    <string name="open_app">Ouvrir %1$s</string>
+    <string name="reply_sent">Réponse envoyée à %1$s</string>
+    <string name="reply_failed">Envoi impossible. Ouvre l\'app pour répondre.</string>
+    <plurals name="summary_badge">
+        <item quantity="one">Résumé de %1$s · %2$d non urgente</item>
+        <item quantity="many">Résumé de %1$s · %2$d non urgentes</item>
+        <item quantity="other">Résumé de %1$s · %2$d non urgentes</item>
+    </plurals>
+    <string name="summary_title">Résumé de %1$s</string>
+    <plurals name="summary_app_count">
+        <item quantity="one">%d notification</item>
+        <item quantity="many">%d notifications</item>
+        <item quantity="other">%d notifications</item>
+    </plurals>
+    <string name="clear_all">Tout effacer</string>
+    <string name="system_notifications">Système</string>
     <string name="notification_access_off">Accès aux notifications coupé</string>
     <string name="notification_access_off_summary">Pas d\'aperçus. Autoriser Evenstar dans Android</string>
 </resources>

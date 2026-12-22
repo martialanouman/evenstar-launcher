@@ -1,5 +1,11 @@
 package app.evenstar.launcher.adapter.notifications
 
+import android.app.Application
+import android.app.Notification
+import android.app.PendingIntent
+import android.app.RemoteInput
+import android.content.Intent
+import androidx.test.core.app.ApplicationProvider
 import app.evenstar.domain.common.UserProfileKind
 import app.evenstar.domain.notifications.NotificationItem
 import java.time.Instant
@@ -7,9 +13,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
+@RunWith(RobolectricTestRunner::class)
 class ListenerNotificationFeedTest {
-    private val feed = ListenerNotificationFeed()
+    private val context: Application = ApplicationProvider.getApplicationContext()
+    private val feed = ListenerNotificationFeed(context)
     private val cancelled = mutableListOf<String>()
 
     private fun item(key: String, at: Long) = NotificationItem(
@@ -72,5 +83,32 @@ class ListenerNotificationFeedTest {
         assertFalse(feed.connected.value)
         assertTrue(feed.items.value.isEmpty())
         assertTrue(cancelled.isEmpty())
+    }
+
+    @Test
+    fun `reply fills remote input and sends`() {
+        val action = Notification.Action.Builder(
+            null,
+            "Répondre",
+            PendingIntent.getBroadcast(
+                context,
+                0,
+                Intent("reply").setPackage(context.packageName),
+                PendingIntent.FLAG_MUTABLE
+            )
+        ).addRemoteInput(RemoteInput.Builder("text").build()).build()
+        feed.connect(cancelled::add, listOf(Posted(item("a", 1), null, action)))
+
+        assertTrue(feed.reply("a", "J'arrive"))
+
+        val sent = shadowOf(context).broadcastIntents.single()
+        assertEquals("J'arrive", RemoteInput.getResultsFromIntent(sent).getCharSequence("text"))
+    }
+
+    @Test
+    fun `no remote input, no reply`() {
+        feed.connect(cancelled::add, listOf(Posted(item("a", 1), null)))
+
+        assertFalse(feed.reply("a", "J'arrive"))
     }
 }

@@ -65,6 +65,12 @@ object EvenstarDimens {
     val BadgePadding = 5.dp
     val BadgeTextSize = 12.sp
     val ClearIcon = 18.dp
+    val ReplyTextTop = 2.dp
+    val ReplyFieldTop = 12.dp
+    val SummaryTop = 18.dp
+    val SummaryStart = 12.dp
+    val SummaryEnd = 14.dp
+    val SummaryIcon = 16.dp
     val EmptyFavoritesSize = 17.sp
     val EmptyFavoritesWidth = 280.dp
     val DockButton = 58.dp
@@ -87,6 +93,7 @@ object EvenstarDimens {
     val ToastBottom = 150.dp
     val ToastPadding = 20.dp
     val ToastTextSize = 14.sp
+    const val NOTICE_MILLIS = 3_000L
     const val DRAWER_SCRIM_ALPHA = 0.75f
     const val TOP_SCRIM_ALPHA = 0.5f
     const val TEXT_SHADOW_ALPHA = 0.35f

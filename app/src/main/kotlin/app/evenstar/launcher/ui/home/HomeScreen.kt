@@ -2,6 +2,7 @@ package app.evenstar.launcher.ui.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -33,12 +35,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -48,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.EvenstarRules
+import app.evenstar.domain.notifications.SummaryBadge
 import app.evenstar.launcher.R
 import app.evenstar.launcher.ui.theme.EvenstarDimens
 import app.evenstar.launcher.ui.theme.EvenstarIcons
@@ -67,7 +73,8 @@ data class HomeActions(
     val onFrequentClick: (AppKey) -> Unit,
     val onAddFavorite: (AppKey) -> Unit,
     val onLongPress: (InstalledApp) -> Unit,
-    val onOpenNotification: (AppKey) -> Unit = {},
+    val onShowNotification: (AppKey) -> Unit = {},
+    val onShowSummary: () -> Unit = {},
     val onDismissNotifications: (AppKey) -> Unit = {},
     // Debug seulement : appui long sur l'heure → menu développeur.
     val onSimulateCrash: (() -> Unit)? = null
@@ -128,6 +135,7 @@ fun HomeScreen(
                     }
                 }
             }
+            if (!editing) state.summary?.let { SummaryChip(it, actions.onShowSummary) }
             // Zone mesurée : favoris, fréquentes, « Toutes les apps » et dock. Les rangées fixes ont
             // les hauteurs d'EvenstarRules, que le domaine retire pour compter les favoris.
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -143,7 +151,7 @@ fun HomeScreen(
                         onLongPress = actions.onLongPress,
                         onRemove = actions.onRemoveFavorite,
                         previews = state.previews,
-                        onOpenNotification = actions.onOpenNotification,
+                        onShowNotification = actions.onShowNotification,
                         onDismissNotifications = actions.onDismissNotifications
                     )
                     FrequentRow(
@@ -162,6 +170,40 @@ fun HomeScreen(
                 }
             }
         }
+    }
+}
+
+/** « Résumé de 18:00 · 3 non urgentes » sous l'heure ; le toucher déplie le résumé. */
+@Composable
+private fun SummaryChip(summary: SummaryBadge, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .padding(top = EvenstarDimens.SummaryTop)
+            .heightIn(min = EvenstarDimens.ChipHeight)
+            .dashedPill(colors.onBackground.copy(alpha = EvenstarDimens.LINE_ALPHA))
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = EvenstarDimens.SummaryStart, end = EvenstarDimens.SummaryEnd),
+        horizontalArrangement = Arrangement.spacedBy(EvenstarDimens.PreviewGap),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            EvenstarIcons.Bell,
+            null,
+            tint = colors.onBackground,
+            modifier = Modifier.size(EvenstarDimens.SummaryIcon)
+        )
+        Text(
+            pluralStringResource(
+                R.plurals.summary_badge,
+                summary.count,
+                summary.time.toString(),
+                summary.count
+            ),
+            color = colors.onBackground,
+            fontSize = EvenstarDimens.ToastTextSize
+        )
     }
 }
 

@@ -34,7 +34,11 @@ object NotificationMapper {
             notification.category,
             conversation,
             importanceHigh,
-            notification.actions.orEmpty().any { !it.remoteInputs.isNullOrEmpty() }
+            replyAction(notification) != null
         )
     }
+
+    /** L'action « Répondre » : celle qui attend du texte. */
+    fun replyAction(notification: Notification): Notification.Action? =
+        notification.actions.orEmpty().firstOrNull { !it.remoteInputs.isNullOrEmpty() }
 }

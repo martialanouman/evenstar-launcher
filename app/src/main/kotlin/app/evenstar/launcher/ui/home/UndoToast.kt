@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,4 +50,21 @@ fun UndoToast(label: String, onUndo: () -> Unit, modifier: Modifier = Modifier) 
             )
         }
     }
+}
+
+/** « Réponse envoyée à Awa Koné » : même pastille, sans action. */
+@Composable
+fun NoticeToast(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        color = contrastColor(),
+        fontSize = EvenstarDimens.ToastTextSize,
+        fontWeight = FontWeight.Medium,
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.onBackground, CircleShape)
+            .heightIn(min = EvenstarDimens.TouchTarget)
+            .padding(horizontal = EvenstarDimens.ToastPadding)
+            .wrapContentHeight(Alignment.CenterVertically)
+            .semantics { liveRegion = LiveRegionMode.Polite }
+    )
 }

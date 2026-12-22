@@ -101,6 +101,9 @@ class HomeViewModelTest {
         canReply = true
     )
 
+    private fun promo(key: String, app: InstalledApp) = message(key, app, 0)
+        .copy(category = "promo", isConversation = false, canReply = false)
+
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -252,15 +255,89 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `tapping the preview opens the latest notification`() = runTest {
+    fun `tapping the preview opens its sheet, Open opens the latest notification`() = runTest {
         favorite(a)
         notifications.items.value = listOf(message("n1", a, 1), message("n2", a, 2))
         val vm = vm()
         vm.state.first { it.previews.isNotEmpty() }
 
-        vm.onOpenNotification(a.key)
+        vm.onShowNotification(a.key)
+        assertEquals(Overlay.Notification(a.key), vm.overlay.value)
 
+        vm.onOpenNotification(a.key)
         assertEquals(listOf("n2"), notifications.opened)
+        assertEquals(Overlay.None, vm.overlay.value)
+    }
+
+    @Test
+    fun `reply goes to the latest notification and closes the sheet`() = runTest {
+        favorite(a)
+        notifications.items.value = listOf(message("n1", a, 1), message("n2", a, 2))
+        val vm = vm()
+        vm.state.first { it.previews.isNotEmpty() }
+        vm.onShowNotification(a.key)
+
+        vm.onReply(a.key, "J'arrive")
+
+        assertEquals(listOf("n2" to "J'arrive"), notifications.replies)
+        assertEquals(Overlay.None, vm.overlay.value)
+        assertEquals(ReplyStatus.Sent("Awa Koné"), vm.replyStatus.value)
+    }
+
+    @Test
+    fun `failed reply keeps the sheet open`() = runTest {
+        favorite(a)
+        notifications.items.value = listOf(message("n1", a, 1).copy(canReply = false))
+        val vm = vm()
+        vm.state.first { it.previews.isNotEmpty() }
+        vm.onShowNotification(a.key)
+
+        vm.onReply(a.key, "J'arrive")
+
+        assertEquals(Overlay.Notification(a.key), vm.overlay.value)
+        assertEquals(ReplyStatus.Failed, vm.replyStatus.value)
+    }
+
+    @Test
+    fun `after 18 00 the summary counts non urgent notifications per app, system apps unnamed`() =
+        runTest {
+            notifications.items.value = listOf(
+                promo("p1", a),
+                promo("p2", a),
+                promo("p3", b),
+                message("m", b, 4),
+                promo("s", app("android"))
+            )
+
+            val vm = vm(EVENING)
+            val summary = vm.state.first { it.summary != null }
+
+            assertEquals(4, summary.summary!!.count)
+            assertEquals(
+                listOf(SummaryEntry("A", 2), SummaryEntry("B", 1), SummaryEntry(null, 1)),
+                summary.summaryApps
+            )
+        }
+
+    @Test
+    fun `no summary before 18 00`() = runTest {
+        favorite(a)
+        notifications.items.value = listOf(promo("p1", a))
+
+        assertEquals(null, vm().state.first { it.favorites.isNotEmpty() }.summary)
+    }
+
+    @Test
+    fun `clear summary dismisses non urgent notifications only`() = runTest {
+        notifications.items.value = listOf(promo("p1", a), message("m", b, 4))
+        val vm = vm(EVENING)
+        vm.state.first { it.summary != null }
+        vm.onShowSummary()
+
+        vm.onClearSummary()
+
+        assertEquals(listOf("m"), notifications.items.value.map { it.key })
+        assertEquals(Overlay.None, vm.overlay.value)
     }
 
     @Test
@@ -297,5 +374,8 @@ class HomeViewModelTest {
 
     private companion object {
         const val MARGIN_DP = 8f
+
+        // 18:30 à Paris.
+        val EVENING: Instant = Instant.parse("2026-12-21T17:30:00Z")
     }
 }
