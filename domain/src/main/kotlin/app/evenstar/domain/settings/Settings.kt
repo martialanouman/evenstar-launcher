@@ -26,5 +26,7 @@ data class Settings(
     val systemSettingsOptIn: Boolean = false,
     /** Une des valeurs de `EvenstarRules.PAUSE_BASE_DELAYS_S`. */
     val pauseBaseDelaySeconds: Int = 5,
-    val pauseSchedule: PauseSchedule = PauseSchedule.ALWAYS
+    val pauseSchedule: PauseSchedule = PauseSchedule.ALWAYS,
+    /** Aperçus sous les favoris ; demande l'accès aux notifications d'Android. */
+    val notificationPreviews: Boolean = false
 )

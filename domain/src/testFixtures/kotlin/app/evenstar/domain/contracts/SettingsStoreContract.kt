@@ -32,7 +32,8 @@ abstract class SettingsStoreContract {
             textScale = 1.1f,
             dockEnabled = false,
             pauseBaseDelaySeconds = 10,
-            pauseSchedule = PauseSchedule.EVENING
+            pauseSchedule = PauseSchedule.EVENING,
+            notificationPreviews = true
         )
 
         store.update { changed }

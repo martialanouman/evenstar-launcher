@@ -55,6 +55,16 @@ object EvenstarDimens {
     val FavoriteEditSize = 26.sp
     val CaptionSize = 13.sp
     val CaptionBottom = 6.dp
+    val PreviewGap = 8.dp
+    val PreviewMaxWidth = 270.dp
+
+    // L'aperçu remonte sous le nom du favori, dont la ligne garde de l'air. ChipHeight moins ce
+    // chevauchement : EvenstarRules.NOTIFICATION_PREVIEW_HEIGHT_DP, réservé dans la mise en page.
+    val PreviewOverlap = 12.dp
+    val BadgeSize = 18.dp
+    val BadgePadding = 5.dp
+    val BadgeTextSize = 12.sp
+    val ClearIcon = 18.dp
     val EmptyFavoritesSize = 17.sp
     val EmptyFavoritesWidth = 280.dp
     val DockButton = 58.dp

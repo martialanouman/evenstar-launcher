@@ -46,6 +46,7 @@ import app.evenstar.domain.search.settings.SystemSettingSearchProvider
 import app.evenstar.domain.settings.SettingsStore
 import app.evenstar.domain.usage.LaunchEventStore
 import app.evenstar.domain.usage.PurgeOldLaunchEvents
+import app.evenstar.launcher.adapter.notifications.ListenerNotificationFeed
 import app.evenstar.launcher.adapter.pause.ActivityPauseOverlayLauncher
 import app.evenstar.launcher.adapter.pause.AlarmPauseReminder
 import app.evenstar.launcher.adapter.persistence.datastore.DataStoreSettingsStore
@@ -110,6 +111,7 @@ class AppContainer(context: Context) {
     val shouldInterceptForeground =
         ShouldInterceptForeground(pauseRules, pauseGate, context.packageName)
     val pauseOverlay = ActivityPauseOverlayLauncher(context)
+    val notificationFeed = ListenerNotificationFeed()
     val completePause = CompletePause(pauseEvents, AlarmPauseReminder(context), clock)
     val externalActions: ExternalActions = IntentExternalActions(context)
     val observeHomeLayout = ObserveHomeLayout(

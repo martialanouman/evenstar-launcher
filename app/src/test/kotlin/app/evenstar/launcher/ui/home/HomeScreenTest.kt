@@ -14,7 +14,10 @@ import app.evenstar.domain.common.UserProfileKind
 import app.evenstar.domain.home.DockApp
 import app.evenstar.domain.home.DockRole
 import app.evenstar.domain.home.SizedFavorite
+import app.evenstar.domain.notifications.NotificationItem
+import app.evenstar.domain.notifications.NotificationPreview
 import app.evenstar.launcher.ui.theme.EvenstarTheme
+import java.time.Instant
 import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -35,6 +38,7 @@ class HomeScreenTest {
     private val frequent = mutableListOf<AppKey>()
     private val promoted = mutableListOf<AppKey>()
     private val pressed = mutableListOf<String>()
+    private val notified = mutableListOf<String>()
 
     private fun app(label: String) =
         InstalledApp(AppKey("pkg.$label", "Main", UserProfileKind.PERSONAL), label)
@@ -49,7 +53,9 @@ class HomeScreenTest {
         onDockClick = { docked += it },
         onFrequentClick = { frequent += it },
         onAddFavorite = { promoted += it },
-        onLongPress = { pressed += it.label }
+        onLongPress = { pressed += it.label },
+        onOpenNotification = { notified += "open ${it.packageName}" },
+        onDismissNotifications = { notified += "clear ${it.packageName}" }
     )
 
     private fun show(state: HomeUiState = HomeUiState(LocalTime.NOON), editing: Boolean = false) =
@@ -62,6 +68,54 @@ class HomeScreenTest {
         (1..count).map { SizedFavorite(app("App $it"), 0, 20f) },
         hidden
     )
+
+    private fun withPreview(): HomeUiState {
+        val whatsapp = app("WhatsApp")
+        val message = NotificationItem(
+            "n1",
+            whatsapp.key.packageName,
+            whatsapp.key.profile,
+            "Awa Koné",
+            "On se retrouve à 19h ?",
+            Instant.EPOCH,
+            "msg",
+            isConversation = true,
+            importanceHigh = false,
+            canReply = true
+        )
+        return HomeUiState(
+            LocalTime.NOON,
+            listOf(SizedFavorite(whatsapp, 0, 20f)),
+            previews = mapOf(whatsapp.key to NotificationPreview(message, listOf("n1", "n0", "n2")))
+        )
+    }
+
+    @Test
+    fun `preview shows count and latest message under the favorite`() {
+        show(withPreview())
+
+        compose.onNodeWithText("3").assertExists()
+        compose.onNodeWithText("Awa Koné · On se retrouve à 19h ?").performClick()
+        compose.onNodeWithContentDescription("Effacer les notifications de WhatsApp").performClick()
+
+        assertEquals(listOf("open pkg.WhatsApp", "clear pkg.WhatsApp"), notified)
+    }
+
+    @Test
+    fun `TalkBack reads the favorite with its notification count`() {
+        show(withPreview())
+
+        compose.onNodeWithContentDescription("WhatsApp, 3 notifications").performClick()
+
+        assertEquals(listOf(app("WhatsApp").key), clicked)
+    }
+
+    @Test
+    fun `no preview while editing favorites`() {
+        show(withPreview(), editing = true)
+
+        compose.onNodeWithText("Awa Koné · On se retrouve à 19h ?").assertDoesNotExist()
+    }
 
     @Test
     fun `swipe up opens drawer`() {

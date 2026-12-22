@@ -28,6 +28,7 @@ class DataStoreSettingsStore(private val store: DataStore<Preferences>) : Settin
                 set(SYSTEM_SETTINGS_OPT_IN, next.systemSettingsOptIn)
                 set(PAUSE_BASE_DELAY, next.pauseBaseDelaySeconds)
                 set(PAUSE_SCHEDULE, next.pauseSchedule.name)
+                set(NOTIFICATION_PREVIEWS, next.notificationPreviews)
             }
         }
     }
@@ -44,7 +45,8 @@ class DataStoreSettingsStore(private val store: DataStore<Preferences>) : Settin
             contactsOptIn = this[CONTACTS_OPT_IN] ?: defaults.contactsOptIn,
             systemSettingsOptIn = this[SYSTEM_SETTINGS_OPT_IN] ?: defaults.systemSettingsOptIn,
             pauseBaseDelaySeconds = this[PAUSE_BASE_DELAY] ?: defaults.pauseBaseDelaySeconds,
-            pauseSchedule = enumOr(this[PAUSE_SCHEDULE], defaults.pauseSchedule)
+            pauseSchedule = enumOr(this[PAUSE_SCHEDULE], defaults.pauseSchedule),
+            notificationPreviews = this[NOTIFICATION_PREVIEWS] ?: defaults.notificationPreviews
         )
     }
 
@@ -63,5 +65,6 @@ class DataStoreSettingsStore(private val store: DataStore<Preferences>) : Settin
         val SYSTEM_SETTINGS_OPT_IN = booleanPreferencesKey("system_settings_opt_in")
         val PAUSE_BASE_DELAY = intPreferencesKey("pause_base_delay_s")
         val PAUSE_SCHEDULE = stringPreferencesKey("pause_schedule")
+        val NOTIFICATION_PREVIEWS = booleanPreferencesKey("notification_previews")
     }
 }

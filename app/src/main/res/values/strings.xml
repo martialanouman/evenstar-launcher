@@ -196,4 +196,16 @@
     <string name="pause_everywhere_service">Service d\'accessibilité</string>
     <string name="pause_everywhere_on">Activé. Le couper dans les réglages d\'Android</string>
     <string name="pause_everywhere_off">Coupé. L\'activer dans les réglages d\'Android</string>
+    <!-- Aperçus de notifications -->
+    <string name="notification_preview">%1$s · %2$s</string>
+    <string name="clear_notifications">Effacer les notifications de %1$s</string>
+    <plurals name="favorite_notifications">
+        <item quantity="one">%1$s, %2$d notification</item>
+        <item quantity="many">%1$s, %2$d notifications</item>
+        <item quantity="other">%1$s, %2$d notifications</item>
+    </plurals>
+    <string name="notification_previews">Aperçus de notifications</string>
+    <string name="notification_previews_summary">Le dernier message sous l\'app favorite. Accès aux notifications Android requis. Rien ne quitte l\'appareil.</string>
+    <string name="notification_access_off">Accès aux notifications coupé</string>
+    <string name="notification_access_off_summary">Pas d\'aperçus. Autoriser Evenstar dans Android</string>
 </resources>

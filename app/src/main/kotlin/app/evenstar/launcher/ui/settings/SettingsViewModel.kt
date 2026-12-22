@@ -115,6 +115,14 @@ class SettingsViewModel(
 
     fun onOpenAppDetails() = externalActions.openAppDetails()
 
+    fun onNotificationPreviews(enabled: Boolean) = update {
+        it.copy(notificationPreviews = enabled)
+    }
+
+    fun onOpenNotificationAccess() = externalActions.openSystemSetting(
+        android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS
+    )
+
     fun onOpenAccessibility() =
         externalActions.openSystemSetting(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
 

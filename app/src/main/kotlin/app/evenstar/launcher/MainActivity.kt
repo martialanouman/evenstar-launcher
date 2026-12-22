@@ -68,7 +68,10 @@ class MainActivity : ComponentActivity() {
                     container.launchApp,
                     container.addFavorite,
                     container.removeFavorite,
-                    pauseRequester
+                    pauseRequester,
+                    container.settings,
+                    container.notificationFeed,
+                    container.notificationFeed
                 )
             }
         }
@@ -280,6 +283,8 @@ class MainActivity : ComponentActivity() {
             onFrequentClick = homeViewModel::onFrequentClick,
             onAddFavorite = homeViewModel::onAddFavorite,
             onLongPress = longPressViewModel::onLongPress,
+            onOpenNotification = homeViewModel::onOpenNotification,
+            onDismissNotifications = homeViewModel::onDismissNotifications,
             onSimulateCrash = if (BuildConfig.DEBUG) ::simulateCrash else null
         )
     }
@@ -316,7 +321,9 @@ class MainActivity : ComponentActivity() {
             onPauseApp = settingsViewModel::onPauseApp,
             onPauseDelay = settingsViewModel::onPauseDelay,
             onPauseSchedule = settingsViewModel::onPauseSchedule,
-            onOpenAccessibility = settingsViewModel::onOpenAccessibility
+            onOpenAccessibility = settingsViewModel::onOpenAccessibility,
+            onNotificationPreviews = settingsViewModel::onNotificationPreviews,
+            onOpenNotificationAccess = settingsViewModel::onOpenNotificationAccess
         )
     }
 

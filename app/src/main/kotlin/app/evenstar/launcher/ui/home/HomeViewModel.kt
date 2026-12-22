@@ -14,6 +14,13 @@ import app.evenstar.domain.home.DockApp
 import app.evenstar.domain.home.HomeLayout
 import app.evenstar.domain.home.ObserveHomeLayout
 import app.evenstar.domain.home.SizedFavorite
+import app.evenstar.domain.notifications.AttachPreviews
+import app.evenstar.domain.notifications.NotificationActions
+import app.evenstar.domain.notifications.NotificationFeed
+import app.evenstar.domain.notifications.NotificationItem
+import app.evenstar.domain.notifications.NotificationPreview
+import app.evenstar.domain.notifications.UrgencyClassifier
+import app.evenstar.domain.settings.SettingsStore
 import app.evenstar.domain.usage.PurgeOldLaunchEvents
 import app.evenstar.launcher.ui.WhileUiSubscribed
 import app.evenstar.launcher.ui.pause.PauseRequester
@@ -26,7 +33,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -36,7 +45,8 @@ data class HomeUiState(
     val hiddenFavoriteCount: Int = 0,
     val frequent: List<InstalledApp> = emptyList(),
     /** null : dock masqué. */
-    val dock: List<DockApp>? = null
+    val dock: List<DockApp>? = null,
+    val previews: Map<AppKey, NotificationPreview> = emptyMap()
 )
 
 class HomeViewModel(
@@ -47,8 +57,20 @@ class HomeViewModel(
     private val launchApp: LaunchApp,
     private val addFavorite: AddFavorite,
     private val removeFavorite: RemoveFavorite,
-    private val pause: PauseRequester
+    private val pause: PauseRequester,
+    settings: SettingsStore,
+    feed: NotificationFeed,
+    private val notificationActions: NotificationActions
 ) : ViewModel() {
+    private val attachPreviews = AttachPreviews()
+
+    /** Vide si les aperçus sont coupés dans Evenstar ou par Android. */
+    private val notifications = combine(
+        feed.items,
+        feed.connected,
+        settings.settings.map { it.notificationPreviews }.distinctUntilChanged()
+    ) { items, connected, enabled -> if (connected && enabled) items else emptyList() }
+
     private val favoritesHeightDp = MutableStateFlow(0f)
     private val fontScale = MutableStateFlow(1f)
 
@@ -59,11 +81,20 @@ class HomeViewModel(
         }
     }
 
+    /**
+     * Lignes d'aperçu à réserver, sinon le dock s'écrase. Toutes les apps urgentes comptent,
+     * favorites ou non : la place ne dépend pas des favoris qu'elle fait afficher.
+     */
+    private val urgentApps = notifications.map { items ->
+        items.filter(UrgencyClassifier::isUrgent).distinctBy { it.packageName to it.profile }.size
+    }
+
     val state: StateFlow<HomeUiState> = combine(
         time,
-        observeHomeLayout(favoritesHeightDp, fontScale),
-        removeFavorite.pending
-    ) { time, layout, pending -> uiState(time, layout, pending) }
+        observeHomeLayout(favoritesHeightDp, fontScale, urgentApps),
+        removeFavorite.pending,
+        notifications
+    ) { time, layout, pending, items -> uiState(time, layout, pending, items) }
         .stateIn(viewModelScope, WhileUiSubscribed, HomeUiState(currentTime()))
 
     /** App dont le retrait est encore annulable. */
@@ -115,17 +146,32 @@ class HomeViewModel(
 
     fun onUndoRemove() = removeFavorite.undo()
 
+    fun onOpenNotification(app: AppKey) {
+        state.value.previews[app]?.let { notificationActions.open(it.latest.key) }
+    }
+
+    /** « Effacer » : toutes les notifications urgentes de l'app, comme dans la barre d'état. */
+    fun onDismissNotifications(app: AppKey) {
+        state.value.previews[app]?.keys?.forEach(notificationActions::dismiss)
+    }
+
     private fun launch(key: AppKey, origin: LaunchOrigin) {
         viewModelScope.launch { launchApp.orPause(key, origin, pause) }
     }
 
-    private fun uiState(time: LocalTime, layout: HomeLayout, pending: AppKey?) = HomeUiState(
+    private fun uiState(
+        time: LocalTime,
+        layout: HomeLayout,
+        pending: AppKey?,
+        notifications: List<NotificationItem>
+    ) = HomeUiState(
         time,
         // Retiré à l'écran tout de suite ; « Annuler » le fait revenir.
         layout.favorites.filterNot { it.app.key == pending },
         layout.hiddenFavoriteCount,
         layout.frequent,
-        layout.dock
+        layout.dock,
+        attachPreviews(layout, notifications)
     )
 
     private fun currentTime() =

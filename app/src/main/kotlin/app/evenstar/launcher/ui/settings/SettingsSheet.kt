@@ -1,6 +1,9 @@
 package app.evenstar.launcher.ui.settings
 
 import android.Manifest
+import android.app.NotificationManager
+import android.content.ComponentName
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,7 +43,11 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -48,6 +55,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -58,6 +66,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.EvenstarRules
 import app.evenstar.domain.pause.PauseSchedule
@@ -69,6 +78,7 @@ import app.evenstar.domain.settings.ThemeMode
 import app.evenstar.domain.settings.WallpaperMode
 import app.evenstar.domain.settings.tintAt
 import app.evenstar.launcher.R
+import app.evenstar.launcher.adapter.notifications.EvenstarNotificationListener
 import app.evenstar.launcher.ui.BottomSheet
 import app.evenstar.launcher.ui.theme.EvenstarDimens
 import app.evenstar.launcher.ui.theme.EvenstarIcons
@@ -103,7 +113,9 @@ data class SettingsActions(
     val onPauseApp: (AppKey, Boolean) -> Unit = { _, _ -> },
     val onPauseDelay: (Int) -> Unit = {},
     val onPauseSchedule: (PauseSchedule) -> Unit = {},
-    val onOpenAccessibility: () -> Unit = {}
+    val onOpenAccessibility: () -> Unit = {},
+    val onNotificationPreviews: (Boolean) -> Unit = {},
+    val onOpenNotificationAccess: () -> Unit = {}
 )
 
 /**
@@ -243,6 +255,7 @@ private fun HomePage(settings: Settings, actions: SettingsActions) {
         settings.dockEnabled,
         actions.onDockEnabled
     )
+    NotificationPreviews(settings.notificationPreviews, actions)
     OutlinedButton(
         onClick = actions.onManageFavorites,
         modifier = Modifier
@@ -593,3 +606,36 @@ private val TEXT_SIZES: List<Pair<Int, TextUnit>> = listOf(
     R.string.text_medium to EvenstarDimens.TextSampleMedium,
     R.string.text_large to EvenstarDimens.TextSampleLarge
 )
+
+/** L'accès se donne dans les réglages d'Android ; il peut y être retiré, ou coupé par One UI. */
+@Composable
+private fun NotificationPreviews(enabled: Boolean, actions: SettingsActions) {
+    val context = LocalContext.current
+    var granted by remember { mutableStateOf(notificationAccessGranted(context)) }
+    LifecycleResumeEffect(Unit) {
+        granted = notificationAccessGranted(context)
+        onPauseOrDispose {}
+    }
+    SwitchRow(
+        stringResource(R.string.notification_previews),
+        stringResource(R.string.notification_previews_summary),
+        enabled
+    ) {
+        actions.onNotificationPreviews(it)
+        if (it && !granted) actions.onOpenNotificationAccess()
+    }
+    if (enabled && !granted) {
+        LinkRow(
+            stringResource(R.string.notification_access_off),
+            stringResource(R.string.notification_access_off_summary),
+            actions.onOpenNotificationAccess,
+            divider = false,
+            icon = EvenstarIcons.ExternalLink
+        )
+    }
+}
+
+private fun notificationAccessGranted(context: Context) =
+    context.getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(
+        ComponentName(context, EvenstarNotificationListener::class.java)
+    )
