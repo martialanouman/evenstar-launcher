@@ -44,5 +44,19 @@
         <receiver
             android:name=".adapter.pause.PauseReminderReceiver"
             android:exported="false" />
+
+        <!-- « Pause partout », activé par l'utilisateur dans les réglages d'accessibilité. -->
+        <service
+            android:name=".adapter.pause.PauseAccessibilityService"
+            android:exported="false"
+            android:label="@string/pause_everywhere"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/pause_accessibility" />
+        </service>
     </application>
 </manifest>

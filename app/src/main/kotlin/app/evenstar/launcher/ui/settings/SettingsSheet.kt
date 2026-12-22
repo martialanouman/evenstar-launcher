@@ -102,7 +102,8 @@ data class SettingsActions(
     val onSystemSettingsOptIn: (Boolean) -> Unit = {},
     val onPauseApp: (AppKey, Boolean) -> Unit = { _, _ -> },
     val onPauseDelay: (Int) -> Unit = {},
-    val onPauseSchedule: (PauseSchedule) -> Unit = {}
+    val onPauseSchedule: (PauseSchedule) -> Unit = {},
+    val onOpenAccessibility: () -> Unit = {}
 )
 
 /**

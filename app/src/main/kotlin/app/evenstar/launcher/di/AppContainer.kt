@@ -27,6 +27,7 @@ import app.evenstar.domain.pause.PauseCounters
 import app.evenstar.domain.pause.PauseEventStore
 import app.evenstar.domain.pause.PauseGate
 import app.evenstar.domain.pause.PauseRuleStore
+import app.evenstar.domain.pause.ShouldInterceptForeground
 import app.evenstar.domain.safety.CrashLoopDetector
 import app.evenstar.domain.search.AppSearchProvider
 import app.evenstar.domain.search.Search
@@ -45,6 +46,7 @@ import app.evenstar.domain.search.settings.SystemSettingSearchProvider
 import app.evenstar.domain.settings.SettingsStore
 import app.evenstar.domain.usage.LaunchEventStore
 import app.evenstar.domain.usage.PurgeOldLaunchEvents
+import app.evenstar.launcher.adapter.pause.ActivityPauseOverlayLauncher
 import app.evenstar.launcher.adapter.pause.AlarmPauseReminder
 import app.evenstar.launcher.adapter.persistence.datastore.DataStoreSettingsStore
 import app.evenstar.launcher.adapter.persistence.room.EvenstarDatabase
@@ -96,14 +98,18 @@ class AppContainer(context: Context) {
     )
     val pauseRules: PauseRuleStore = RoomPauseRuleStore(db.pauseDao())
     private val pauseEvents: PauseEventStore = RoomPauseEventStore(db.pauseDao())
+    private val pauseGate = PauseGate(pauseRules, pauseEvents, settings, clock)
     val launchApp =
         LaunchApp(
             appLauncher,
             launchEvents,
-            PauseGate(pauseRules, pauseEvents, settings, clock),
+            pauseGate,
             clock
         )
     val pauseCounters = PauseCounters(pauseEvents, clock)
+    val shouldInterceptForeground =
+        ShouldInterceptForeground(pauseRules, pauseGate, context.packageName)
+    val pauseOverlay = ActivityPauseOverlayLauncher(context)
     val completePause = CompletePause(pauseEvents, AlarmPauseReminder(context), clock)
     val externalActions: ExternalActions = IntentExternalActions(context)
     val observeHomeLayout = ObserveHomeLayout(

@@ -137,6 +137,16 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `pause everywhere opens Android accessibility settings`() {
+        vm.onOpenAccessibility()
+
+        assertEquals(
+            listOf(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS),
+            external.systemSettingsOpened
+        )
+    }
+
+    @Test
     fun `wellbeing link opens the external screen`() {
         vm.onOpenWellbeing()
 

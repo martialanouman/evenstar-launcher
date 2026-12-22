@@ -1,5 +1,6 @@
 package app.evenstar.launcher.ui.settings
 
+import android.content.ComponentName
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +20,7 @@ import app.evenstar.domain.settings.Accent
 import app.evenstar.domain.settings.Settings
 import app.evenstar.domain.settings.ThemeMode
 import app.evenstar.domain.settings.WallpaperMode
+import app.evenstar.launcher.adapter.pause.PauseAccessibilityService
 import app.evenstar.launcher.ui.theme.EvenstarTheme
 import java.time.LocalTime
 import org.junit.Assert.assertEquals
@@ -63,7 +65,8 @@ class SettingsSheetTest {
                         onSystemSettingsOptIn = { events += "settings $it" },
                         onPauseApp = { key, on -> events += "pause ${key.packageName} $on" },
                         onPauseDelay = { events += "delay $it" },
-                        onPauseSchedule = { events += it }
+                        onPauseSchedule = { events += it },
+                        onOpenAccessibility = { events += "accessibility" }
                     ),
                     page = page,
                     contactsAccess = contactsAccess,
@@ -221,6 +224,29 @@ class SettingsSheetTest {
         )
 
         compose.onNodeWithText("Notifications non autorisées").assertDoesNotExist()
+    }
+
+    @Test
+    fun `pause everywhere off points to accessibility settings`() {
+        show(page = SettingsPage.PAUSE)
+
+        compose.onNodeWithText("Coupé", substring = true).performScrollTo().performClick()
+
+        assertEquals(listOf("accessibility"), events)
+    }
+
+    @Test
+    fun `pause everywhere shows the service is on`() {
+        val service = ComponentName(compose.activity, PauseAccessibilityService::class.java)
+        android.provider.Settings.Secure.putString(
+            compose.activity.contentResolver,
+            android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+            "other.app/.Service:" + service.flattenToString()
+        )
+
+        show(page = SettingsPage.PAUSE)
+
+        compose.onNodeWithText("Activé", substring = true).performScrollTo().assertExists()
     }
 
     private val youtube =

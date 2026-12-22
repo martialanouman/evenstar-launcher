@@ -189,4 +189,11 @@
     <string name="reminder_more">5 minutes de plus</string>
     <string name="notifications_denied">Notifications non autorisées</string>
     <string name="notifications_denied_summary">Pas de rappel en fin de session. Autoriser dans Android</string>
+    <!-- Pause partout -->
+    <string name="pause_everywhere">Pause partout</string>
+    <string name="pause_everywhere_service_description">Evenstar lit seulement le nom de l\'app au premier plan, pour afficher la pause quand tu ouvres une app choisie depuis une notification ou les apps récentes. Il ne lit ni le contenu des écrans, ni ce que tu tapes.</string>
+    <string name="pause_everywhere_intro">Par défaut, la pause ne couvre que les apps ouvertes depuis Evenstar. Avec ce service, elle s\'affiche aussi quand tu les ouvres depuis une notification ou les apps récentes. Evenstar lit seulement le nom de l\'app au premier plan.</string>
+    <string name="pause_everywhere_service">Service d\'accessibilité</string>
+    <string name="pause_everywhere_on">Activé. Le couper dans les réglages d\'Android</string>
+    <string name="pause_everywhere_off">Coupé. L\'activer dans les réglages d\'Android</string>
 </resources>
