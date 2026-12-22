@@ -7,13 +7,16 @@ import app.evenstar.domain.apps.LaunchOrigin
 import app.evenstar.domain.common.ExternalActions
 import app.evenstar.domain.search.AppResult
 import app.evenstar.domain.search.CalcResult
+import app.evenstar.domain.search.ContactResult
 import app.evenstar.domain.search.ConversionResult
 import app.evenstar.domain.search.HistoryResult
 import app.evenstar.domain.search.KeywordResult
 import app.evenstar.domain.search.Search
 import app.evenstar.domain.search.SearchResult
 import app.evenstar.domain.search.SectionResults
+import app.evenstar.domain.search.SystemSettingResult
 import app.evenstar.domain.search.WebResult
+import app.evenstar.domain.search.contacts.Contact
 import app.evenstar.domain.search.history.RecordSearch
 import app.evenstar.launcher.ui.WhileUiSubscribed
 import java.math.BigDecimal
@@ -49,7 +52,16 @@ class SearchViewModel(
             is KeywordResult -> externalActions.openKeyword(result.keyword.template, result.query)
             is CalcResult -> copy(result.value)
             is ConversionResult -> copy(result.conversion.result)
+            is ContactResult -> externalActions.dial(result.contact.phone)
+            is SystemSettingResult -> externalActions.openSystemSetting(result.entry.id)
         }
+    }
+
+    /** Action secondaire d'un contact : un SMS plutôt qu'un appel. */
+    fun onMessage(contact: Contact) {
+        val text = query.value
+        viewModelScope.launch { recordSearch(text) }
+        externalActions.sms(contact.phone)
     }
 
     private fun copy(value: BigDecimal) =

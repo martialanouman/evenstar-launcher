@@ -44,13 +44,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.search.AppResult
 import app.evenstar.domain.search.CalcResult
+import app.evenstar.domain.search.ContactResult
 import app.evenstar.domain.search.ConversionResult
 import app.evenstar.domain.search.HistoryResult
 import app.evenstar.domain.search.KeywordResult
 import app.evenstar.domain.search.SearchResult
 import app.evenstar.domain.search.SearchSection
 import app.evenstar.domain.search.SectionResults
+import app.evenstar.domain.search.SystemSettingResult
 import app.evenstar.domain.search.WebResult
+import app.evenstar.domain.search.contacts.Contact
 import app.evenstar.launcher.R
 import app.evenstar.launcher.ui.theme.EvenstarDimens
 import app.evenstar.launcher.ui.theme.EvenstarIcons
@@ -122,6 +125,7 @@ fun SearchResults(
     sections: List<SectionResults>,
     onResultClick: (SearchResult) -> Unit,
     onLongPress: ((InstalledApp) -> Unit)?,
+    onMessage: (Contact) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val first = sections.firstOrNull()?.results?.firstOrNull()
@@ -129,7 +133,7 @@ fun SearchResults(
         sections.forEach { section ->
             item(key = section.section) { SectionTitle(section.section) }
             items(section.results, key = ::resultKey) { result ->
-                ResultRow(result, result == first, onResultClick, onLongPress)
+                ResultRow(result, result == first, onResultClick, onLongPress, onMessage)
             }
         }
     }
@@ -142,6 +146,8 @@ private fun resultKey(result: SearchResult): String = when (result) {
     is ConversionResult -> "conversion"
     is KeywordResult -> "keyword"
     is HistoryResult -> "history:" + result.text
+    is ContactResult -> "contact:" + result.contact.name + result.contact.phone
+    is SystemSettingResult -> "setting:" + result.entry.id
 }
 
 @Composable
@@ -153,6 +159,8 @@ private fun SectionTitle(section: SearchSection) {
                 SearchSection.CALC -> R.string.search_section_calc
                 SearchSection.KEYWORDS -> R.string.search_section_keywords
                 SearchSection.APPS -> R.string.search_section_apps
+                SearchSection.CONTACTS -> R.string.search_section_contacts
+                SearchSection.SETTINGS -> R.string.search_section_settings
                 SearchSection.WEB -> R.string.search_section_web
             }
         ),
@@ -173,7 +181,8 @@ private fun ResultRow(
     result: SearchResult,
     highlighted: Boolean,
     onResultClick: (SearchResult) -> Unit,
-    onLongPress: ((InstalledApp) -> Unit)?
+    onLongPress: ((InstalledApp) -> Unit)?,
+    onMessage: (Contact) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val app = (result as? AppResult)?.app
@@ -187,13 +196,18 @@ private fun ResultRow(
         is ConversionResult -> with(result.conversion) {
             stringResource(R.string.search_conversion, formatNumber(this.result), to.symbol)
         }
+        is ContactResult -> result.contact.name
+        is SystemSettingResult -> result.entry.label
     }
     val glyph = when (result) {
         is AppResult -> result.app.label.take(1).uppercase()
         is WebResult, is HistoryResult -> null
         is KeywordResult -> result.keyword.keyword
         is CalcResult, is ConversionResult -> stringResource(R.string.search_calc_glyph)
+        is ContactResult -> initials(result.contact.name)
+        is SystemSettingResult -> result.entry.label.take(1).uppercase()
     }
+    val contact = (result as? ContactResult)?.contact
     val longPress = app?.let { onLongPress }
     Row(
         Modifier
@@ -247,6 +261,15 @@ private fun ResultRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
+        if (contact != null) {
+            IconButton(onClick = { onMessage(contact) }) {
+                Icon(
+                    EvenstarIcons.Message,
+                    stringResource(R.string.search_sms, contact.name),
+                    tint = colors.onSurfaceVariant
+                )
+            }
+        }
         if (app != null && longPress != null) {
             IconButton(onClick = { longPress(app) }) {
                 Icon(
@@ -258,3 +281,11 @@ private fun ResultRow(
         }
     }
 }
+
+/** « Awa Koné » → AK : deux premières initiales au plus. */
+private fun initials(name: String) = name.split(' ')
+    .filter { it.isNotBlank() }
+    .take(MAX_INITIALS)
+    .joinToString("") { it.take(1).uppercase() }
+
+private const val MAX_INITIALS = 2

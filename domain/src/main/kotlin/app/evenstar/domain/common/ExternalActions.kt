@@ -13,4 +13,16 @@ interface ExternalActions {
 
     /** Copie un texte ; Android confirme lui-même la copie. */
     fun copyToClipboard(text: String)
+
+    /** Composeur avec [number] prérempli : l'appel reste à confirmer, sans autorisation. */
+    fun dial(number: String)
+
+    /** Nouveau SMS vers [number]. */
+    fun sms(number: String)
+
+    /** Écran des réglages Android ouvert par l'action [id], ou l'accueil des réglages. */
+    fun openSystemSetting(id: String)
+
+    /** Page d'Evenstar dans les réglages Android, pour y rendre une autorisation refusée. */
+    fun openAppDetails()
 }

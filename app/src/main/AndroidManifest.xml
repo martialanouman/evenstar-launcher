@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Recherche dans les contacts, en opt-in. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
 
     <queries>
         <!-- Bien-être numérique (Samsung, Google), ouvert depuis les réglages. -->

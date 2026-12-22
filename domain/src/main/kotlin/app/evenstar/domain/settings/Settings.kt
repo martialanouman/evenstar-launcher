@@ -19,5 +19,7 @@ data class Settings(
     /** Une des valeurs de `EvenstarRules.TEXT_SCALES`. */
     val textScale: Float = 1f,
     val dockEnabled: Boolean = true,
-    val historyEnabled: Boolean = true
+    val historyEnabled: Boolean = true,
+    val contactsOptIn: Boolean = false,
+    val systemSettingsOptIn: Boolean = false
 )

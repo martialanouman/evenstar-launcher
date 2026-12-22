@@ -42,6 +42,28 @@ class IntentExternalActions(private val context: Context) : ExternalActions {
             .setPrimaryClip(ClipData.newPlainText(label, text))
     }
 
+    override fun dial(number: String) =
+        start(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))
+
+    override fun sms(number: String) =
+        start(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)))
+
+    override fun openSystemSetting(id: String) {
+        try {
+            start(Intent(id))
+        } catch (_: ActivityNotFoundException) {
+            // Écran absent de cette version d'Android ou du constructeur.
+            start(Intent(Settings.ACTION_SETTINGS))
+        }
+    }
+
+    override fun openAppDetails() = start(
+        Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", context.packageName, null)
+        )
+    )
+
     private fun start(intent: Intent) =
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 

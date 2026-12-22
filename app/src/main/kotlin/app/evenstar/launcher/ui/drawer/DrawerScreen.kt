@@ -41,6 +41,7 @@ import app.evenstar.domain.drawer.DrawerContent
 import app.evenstar.domain.search.HistoryResult
 import app.evenstar.domain.search.SearchResult
 import app.evenstar.domain.search.SectionResults
+import app.evenstar.domain.search.contacts.Contact
 import app.evenstar.launcher.R
 import app.evenstar.launcher.ui.search.SearchField
 import app.evenstar.launcher.ui.search.SearchResults
@@ -144,6 +145,7 @@ fun DrawerScreen(
                     searching.results,
                     searching.onResultClick,
                     onLongPress,
+                    searching.onMessage,
                     Modifier.padding(end = EvenstarDimens.DrawerStart)
                 )
                 return@Column
@@ -202,7 +204,8 @@ class DrawerSearch(
     val results: List<SectionResults>,
     val onQueryChange: (String) -> Unit,
     val onResultClick: (SearchResult) -> Unit,
-    val onSubmit: () -> Unit
+    val onSubmit: () -> Unit,
+    val onMessage: (Contact) -> Unit = {}
 )
 
 private const val RECENTS_KEY = "recent:"

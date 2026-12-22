@@ -32,14 +32,18 @@ import app.evenstar.domain.home.HomeInput
 import app.evenstar.domain.home.SortAndSizeFavorites
 import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
 import app.evenstar.domain.search.AppResult
+import app.evenstar.domain.search.ContactResult
 import app.evenstar.domain.search.ConversionResult
 import app.evenstar.domain.search.HistoryResult
 import app.evenstar.domain.search.KeywordResult
 import app.evenstar.domain.search.SearchSection
 import app.evenstar.domain.search.SectionResults
+import app.evenstar.domain.search.SystemSettingResult
 import app.evenstar.domain.search.WebResult
+import app.evenstar.domain.search.contacts.Contact
 import app.evenstar.domain.search.convert.UnitConverter
 import app.evenstar.domain.search.keywords.Keyword
+import app.evenstar.domain.search.settings.SystemSettingEntry
 import app.evenstar.domain.settings.Accent
 import app.evenstar.domain.settings.Settings
 import app.evenstar.domain.settings.WallpaperMode
@@ -152,6 +156,41 @@ class ScreenshotTest {
                 listOf(
                     SectionResults(SearchSection.APPS, results),
                     SectionResults(SearchSection.WEB, listOf(WebResult("ca")))
+                ),
+                {},
+                {},
+                {}
+            )
+        )
+    }
+
+    /** « wa » avec les sources activées : contact (appel, message), réglage, puis le web. */
+    @Test
+    @Config(qualifiers = "w390dp-h844dp$DEVICE")
+    fun sources() = capture("drawer_390x844_sources", act = {
+        compose.onNode(hasSetTextAction()).performTextInput("wa")
+    }) {
+        DrawerScreen(
+            sampleDrawer,
+            onAppClick = {},
+            onClose = {},
+            onLongPress = {},
+            search = DrawerSearch(
+                listOf(
+                    SectionResults(
+                        SearchSection.CONTACTS,
+                        listOf(ContactResult(Contact("Awa Koné", "+225 07 00 00 00 01"), 0))
+                    ),
+                    SectionResults(
+                        SearchSection.SETTINGS,
+                        listOf(
+                            SystemSettingResult(
+                                SystemSettingEntry("wifi", "Wi-Fi", emptyList()),
+                                0
+                            )
+                        )
+                    ),
+                    SectionResults(SearchSection.WEB, listOf(WebResult("wa")))
                 ),
                 {},
                 {},

@@ -27,6 +27,8 @@ import app.evenstar.domain.search.AppSearchProvider
 import app.evenstar.domain.search.Search
 import app.evenstar.domain.search.WebSearchProvider
 import app.evenstar.domain.search.calc.CalcSearchProvider
+import app.evenstar.domain.search.contacts.ContactSearchProvider
+import app.evenstar.domain.search.contacts.ContactsSource
 import app.evenstar.domain.search.convert.ConversionSearchProvider
 import app.evenstar.domain.search.history.HistorySearchProvider
 import app.evenstar.domain.search.history.RecordSearch
@@ -34,6 +36,7 @@ import app.evenstar.domain.search.history.SearchHistoryStore
 import app.evenstar.domain.search.history.SetSearchHistoryEnabled
 import app.evenstar.domain.search.keywords.KeywordSearchProvider
 import app.evenstar.domain.search.keywords.KeywordStore
+import app.evenstar.domain.search.settings.SystemSettingSearchProvider
 import app.evenstar.domain.settings.SettingsStore
 import app.evenstar.domain.usage.LaunchEventStore
 import app.evenstar.domain.usage.PurgeOldLaunchEvents
@@ -44,6 +47,8 @@ import app.evenstar.launcher.adapter.persistence.room.RoomKeywordStore
 import app.evenstar.launcher.adapter.persistence.room.RoomLaunchEventStore
 import app.evenstar.launcher.adapter.persistence.room.RoomSearchHistoryStore
 import app.evenstar.launcher.adapter.safety.SharedPrefsCrashLog
+import app.evenstar.launcher.adapter.system.AndroidSettingsCatalog
+import app.evenstar.launcher.adapter.system.ContactsContractSource
 import app.evenstar.launcher.adapter.system.DefaultDockResolver
 import app.evenstar.launcher.adapter.system.IntentExternalActions
 import app.evenstar.launcher.adapter.system.IntentUninstaller
@@ -98,6 +103,7 @@ class AppContainer(context: Context) {
     private val searchHistory: SearchHistoryStore = RoomSearchHistoryStore(db.searchDao())
     val recordSearch = RecordSearch(searchHistory, settings, clock)
     val setSearchHistoryEnabled = SetSearchHistoryEnabled(settings, searchHistory)
+    val contacts: ContactsSource = ContactsContractSource(context, Dispatchers.IO)
     val search = Search(
         listOf(
             HistorySearchProvider(searchHistory),
@@ -105,6 +111,8 @@ class AppContainer(context: Context) {
             CalcSearchProvider,
             ConversionSearchProvider,
             AppSearchProvider(appCatalog),
+            ContactSearchProvider(contacts, settings),
+            SystemSettingSearchProvider(AndroidSettingsCatalog(context), settings),
             WebSearchProvider
         )
     )

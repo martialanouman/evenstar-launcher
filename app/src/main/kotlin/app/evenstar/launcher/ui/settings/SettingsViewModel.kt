@@ -3,6 +3,8 @@ package app.evenstar.launcher.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.evenstar.domain.common.ExternalActions
+import app.evenstar.domain.permissions.PermissionStatus
+import app.evenstar.domain.search.contacts.ContactsSource
 import app.evenstar.domain.search.history.SetSearchHistoryEnabled
 import app.evenstar.domain.search.keywords.Keyword
 import app.evenstar.domain.search.keywords.KeywordStore
@@ -11,17 +13,37 @@ import app.evenstar.domain.settings.Settings
 import app.evenstar.domain.settings.SettingsStore
 import app.evenstar.domain.settings.ThemeMode
 import app.evenstar.domain.settings.WallpaperMode
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+/** Activation des contacts : explication avant la demande Android, puis refus éventuel. */
+enum class ContactsAccess { NONE, EXPLAIN, DENIED }
 
 class SettingsViewModel(
     private val store: SettingsStore,
     private val externalActions: ExternalActions,
     private val keywordStore: KeywordStore,
-    private val setHistoryEnabled: SetSearchHistoryEnabled
+    private val setHistoryEnabled: SetSearchHistoryEnabled,
+    private val contacts: ContactsSource
 ) : ViewModel() {
+    private val _contactsAccess = MutableStateFlow(ContactsAccess.NONE)
+    val contactsAccess: StateFlow<ContactsAccess> = _contactsAccess.asStateFlow()
+
+    init {
+        // Autorisation retirée dans Android : l'opt-in retombe et le refus s'affiche.
+        viewModelScope.launch {
+            if (store.settings.first().contactsOptIn && !granted()) {
+                store.update { it.copy(contactsOptIn = false) }
+                _contactsAccess.value = ContactsAccess.DENIED
+            }
+        }
+    }
+
     /** null tant que les réglages ne sont pas lus : l'écran attend plutôt que de clignoter. */
     val settings: StateFlow<Settings?> =
         store.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -55,6 +77,35 @@ class SettingsViewModel(
     }
 
     fun onOpenWellbeing() = externalActions.openDigitalWellbeing()
+
+    /** Sans autorisation, on explique d'abord ; l'écran lance ensuite la demande Android. */
+    fun onContactsOptIn(enabled: Boolean) {
+        if (enabled && !granted()) {
+            _contactsAccess.value = ContactsAccess.EXPLAIN
+            return
+        }
+        _contactsAccess.value = ContactsAccess.NONE
+        update { it.copy(contactsOptIn = enabled) }
+    }
+
+    /** L'explication est fermée : la demande Android part, ou pas. */
+    fun onContactsExplained() {
+        _contactsAccess.value = ContactsAccess.NONE
+    }
+
+    fun onContactsPermission(granted: Boolean) {
+        if (granted) {
+            onContactsOptIn(true)
+        } else {
+            _contactsAccess.value = ContactsAccess.DENIED
+        }
+    }
+
+    fun onOpenAppDetails() = externalActions.openAppDetails()
+
+    fun onSystemSettingsOptIn(enabled: Boolean) = update { it.copy(systemSettingsOptIn = enabled) }
+
+    private fun granted() = contacts.permission() == PermissionStatus.GRANTED
 
     private fun update(transform: (Settings) -> Settings) {
         viewModelScope.launch { store.update(transform) }
