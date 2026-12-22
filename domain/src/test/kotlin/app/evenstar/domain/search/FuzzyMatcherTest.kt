@@ -33,6 +33,13 @@ class FuzzyMatcherTest {
     }
 
     @Test
+    fun `ligatures match their two letters`() {
+        assertNotNull(FuzzyMatcher.score("mon coeur", "Mon cœur"))
+        assertNotNull(FuzzyMatcher.score("cœur", "Mon coeur"))
+        assertNotNull(FuzzyMatcher.score("oeuvre", "Œuvre"))
+    }
+
+    @Test
     fun `no match returns null`() {
         assertNull(FuzzyMatcher.score("xyz", "WhatsApp"))
     }
