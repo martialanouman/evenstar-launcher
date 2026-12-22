@@ -58,7 +58,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.EvenstarRules
+import app.evenstar.domain.pause.PauseSchedule
 import app.evenstar.domain.search.keywords.Keyword
 import app.evenstar.domain.settings.Accent
 import app.evenstar.domain.settings.Hue
@@ -97,7 +99,10 @@ data class SettingsActions(
     val onContactsExplained: () -> Unit = {},
     val onContactsPermission: (Boolean) -> Unit = {},
     val onOpenAppDetails: () -> Unit = {},
-    val onSystemSettingsOptIn: (Boolean) -> Unit = {}
+    val onSystemSettingsOptIn: (Boolean) -> Unit = {},
+    val onPauseApp: (AppKey, Boolean) -> Unit = { _, _ -> },
+    val onPauseDelay: (Int) -> Unit = {},
+    val onPauseSchedule: (PauseSchedule) -> Unit = {}
 )
 
 /**
@@ -112,7 +117,8 @@ fun BoxScope.SettingsSheet(
     actions: SettingsActions,
     keywords: List<Keyword> = emptyList(),
     page: SettingsPage? = null,
-    contactsAccess: ContactsAccess = ContactsAccess.NONE
+    contactsAccess: ContactsAccess = ContactsAccess.NONE,
+    pause: PauseSettingsState = PauseSettingsState()
 ) {
     val window = LocalWindowInfo.current.containerSize.height
     val maxHeight =
@@ -129,7 +135,7 @@ fun BoxScope.SettingsSheet(
     ) {
         if (page == null) {
             Header(R.string.settings, actions.onDismiss)
-            PageList(actions)
+            PageList(pauseSummary(settings, pause), actions)
         } else {
             BackHandler { actions.onPage(null) }
             Header(PAGE_TITLES.getValue(page), actions.onDismiss, onBack = { actions.onPage(null) })
@@ -137,17 +143,18 @@ fun BoxScope.SettingsSheet(
                 SettingsPage.APPEARANCE -> AppearancePage(settings, dark, time, actions)
                 SettingsPage.HOME -> HomePage(settings, actions)
                 SettingsPage.SEARCH -> SearchPage(settings, keywords, contactsAccess, actions)
+                SettingsPage.PAUSE -> PauseSettingsPage(settings, pause, actions)
             }
         }
     }
 }
 
 @Composable
-private fun PageList(actions: SettingsActions) {
+private fun PageList(pauseSummary: String, actions: SettingsActions) {
     PAGES.forEachIndexed { index, (page, label, summary) ->
         LinkRow(
             stringResource(label),
-            stringResource(summary),
+            if (page == SettingsPage.PAUSE) pauseSummary else stringResource(summary),
             { actions.onPage(page) },
             divider = index > 0
         )
@@ -365,7 +372,7 @@ private fun Header(@StringRes title: Int, onClose: () -> Unit, onBack: (() -> Un
 }
 
 @Composable
-private fun Caption(@StringRes text: Int, top: Dp = EvenstarDimens.CaptionTop) {
+internal fun Caption(@StringRes text: Int, top: Dp = EvenstarDimens.CaptionTop) {
     Text(
         stringResource(text),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -386,7 +393,7 @@ private fun selectionBorder(selected: Boolean) = if (selected) {
 }
 
 @Composable
-private fun RowScope.Segment(
+internal fun RowScope.Segment(
     selected: Boolean,
     label: String,
     onClick: () -> Unit,
@@ -409,9 +416,9 @@ private fun RowScope.Segment(
 }
 
 @Composable
-private fun SwitchRow(
+internal fun SwitchRow(
     label: String,
-    summary: String,
+    summary: String?,
     checked: Boolean,
     onChange: (Boolean) -> Unit
 ) {
@@ -431,7 +438,13 @@ private fun SwitchRow(
                 fontSize = EvenstarDimens.SheetRowSize,
                 fontWeight = FontWeight.Medium
             )
-            Text(summary, color = colors.onSurfaceVariant, fontSize = EvenstarDimens.CaptionSize)
+            if (summary != null) {
+                Text(
+                    summary,
+                    color = colors.onSurfaceVariant,
+                    fontSize = EvenstarDimens.CaptionSize
+                )
+            }
         }
         Switch(
             checked = checked,
@@ -551,7 +564,9 @@ private const val TEXT_SAMPLE = "A"
 private val PAGES = listOf(
     Triple(SettingsPage.APPEARANCE, R.string.appearance, R.string.appearance_summary),
     Triple(SettingsPage.HOME, R.string.home_section, R.string.home_summary),
-    Triple(SettingsPage.SEARCH, R.string.search_section, R.string.search_summary)
+    Triple(SettingsPage.SEARCH, R.string.search_section, R.string.search_summary),
+    // Résumé calculé : apps sous pause et délai.
+    Triple(SettingsPage.PAUSE, R.string.pause_section, R.string.pause_summary_none)
 )
 private val PAGE_TITLES = PAGES.associate { (page, label) -> page to label }
 private val THEMES = listOf(

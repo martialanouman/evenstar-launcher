@@ -19,6 +19,8 @@ import app.evenstar.domain.search.WebResult
 import app.evenstar.domain.search.contacts.Contact
 import app.evenstar.domain.search.history.RecordSearch
 import app.evenstar.launcher.ui.WhileUiSubscribed
+import app.evenstar.launcher.ui.pause.PauseRequester
+import app.evenstar.launcher.ui.pause.orPause
 import java.math.BigDecimal
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,7 +31,8 @@ class SearchViewModel(
     search: Search,
     private val launchApp: LaunchApp,
     private val externalActions: ExternalActions,
-    private val recordSearch: RecordSearch
+    private val recordSearch: RecordSearch,
+    private val pause: PauseRequester
 ) : ViewModel() {
     private val query = MutableStateFlow("")
 
@@ -47,7 +50,9 @@ class SearchViewModel(
         viewModelScope.launch { recordSearch(text) }
         when (result) {
             is HistoryResult -> Unit
-            is AppResult -> viewModelScope.launch { launchApp(result.app.key, LaunchOrigin.SEARCH) }
+            is AppResult -> viewModelScope.launch {
+                launchApp.orPause(result.app.key, LaunchOrigin.SEARCH, pause)
+            }
             is WebResult -> externalActions.webSearch(result.query)
             is KeywordResult -> externalActions.openKeyword(result.keyword.template, result.query)
             is CalcResult -> copy(result.value)

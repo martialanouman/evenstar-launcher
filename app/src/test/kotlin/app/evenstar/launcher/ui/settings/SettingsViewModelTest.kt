@@ -1,10 +1,22 @@
 package app.evenstar.launcher.ui.settings
 
+import app.evenstar.domain.apps.InstalledApp
+import app.evenstar.domain.common.AppKey
+import app.evenstar.domain.common.UserProfileKind
+import app.evenstar.domain.fakes.FakeAppCatalog
+import app.evenstar.domain.fakes.FakeClock
 import app.evenstar.domain.fakes.FakeContactsSource
 import app.evenstar.domain.fakes.InMemoryKeywordStore
+import app.evenstar.domain.fakes.InMemoryPauseEventStore
+import app.evenstar.domain.fakes.InMemoryPauseRuleStore
 import app.evenstar.domain.fakes.InMemorySearchHistoryStore
 import app.evenstar.domain.fakes.InMemorySettingsStore
 import app.evenstar.domain.fakes.RecordingExternalActions
+import app.evenstar.domain.pause.PauseCounters
+import app.evenstar.domain.pause.PauseEvent
+import app.evenstar.domain.pause.PauseOutcome
+import app.evenstar.domain.pause.PauseRule
+import app.evenstar.domain.pause.PauseSchedule
 import app.evenstar.domain.permissions.PermissionStatus
 import app.evenstar.domain.search.history.SetSearchHistoryEnabled
 import app.evenstar.domain.search.keywords.Keyword
@@ -13,6 +25,7 @@ import app.evenstar.domain.settings.Settings
 import app.evenstar.domain.settings.WallpaperMode
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -36,15 +49,58 @@ class SettingsViewModelTest {
             external,
             keywords,
             SetSearchHistoryEnabled(store, history),
-            contacts
+            contacts,
+            FakeAppCatalog(listOf(youtube, agenda)),
+            pauseRules,
+            PauseCounters(pauseEvents, FakeClock(Instant.parse("2026-12-22T10:00:00Z")))
         )
     }
+    private val youtube =
+        InstalledApp(AppKey("pkg.youtube", "Main", UserProfileKind.PERSONAL), "YouTube")
+    private val agenda =
+        InstalledApp(AppKey("pkg.agenda", "Main", UserProfileKind.PERSONAL), "Agenda")
+    private val pauseRules = InMemoryPauseRuleStore()
+    private val pauseEvents = InMemoryPauseEventStore()
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After
     fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun `pause lists every app alphabetically and switches its rule`() = runTest {
+        pauseEvents.record(
+            PauseEvent(
+                youtube.key,
+                Instant.parse("2026-12-22T09:00:00Z"),
+                PauseOutcome.GAVE_UP,
+                null,
+                null
+            )
+        )
+        vm.onPauseApp(youtube.key, true)
+
+        assertEquals(
+            PauseSettingsState(
+                listOf(PauseAppChoice(agenda, false), PauseAppChoice(youtube, true)),
+                gaveUpThisWeek = 1,
+                openedToday = 0
+            ),
+            vm.pause.first { state -> state.apps.any { it.paused } }
+        )
+        assertEquals(listOf(PauseRule(youtube.key, active = true)), pauseRules.rules.value)
+    }
+
+    @Test
+    fun `pause delay and schedule are saved`() = runTest {
+        vm.onPauseDelay(10)
+        vm.onPauseSchedule(PauseSchedule.EVENING)
+
+        val saved = store.settings.first()
+        assertEquals(10, saved.pauseBaseDelaySeconds)
+        assertEquals(PauseSchedule.EVENING, saved.pauseSchedule)
+    }
 
     @Test
     fun `valid keyword is saved, invalid one is refused`() {

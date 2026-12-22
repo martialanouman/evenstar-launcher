@@ -9,14 +9,19 @@ import app.evenstar.domain.fakes.FakeAppCatalog
 import app.evenstar.domain.fakes.FakeClock
 import app.evenstar.domain.fakes.InMemoryFavoriteStore
 import app.evenstar.domain.fakes.InMemoryLaunchEventStore
+import app.evenstar.domain.fakes.InMemoryPauseEventStore
+import app.evenstar.domain.fakes.InMemoryPauseRuleStore
 import app.evenstar.domain.fakes.InMemorySettingsStore
 import app.evenstar.domain.fakes.RecordingAppLauncher
 import app.evenstar.domain.favorites.AddFavorite
 import app.evenstar.domain.favorites.RemoveFavorite
 import app.evenstar.domain.home.ObserveHomeLayout
+import app.evenstar.domain.pause.PauseGate
+import app.evenstar.domain.pause.PauseRule
 import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
 import app.evenstar.domain.usage.LaunchEvent
 import app.evenstar.domain.usage.PurgeOldLaunchEvents
+import app.evenstar.launcher.ui.pause.PauseRequester
 import app.evenstar.launcher.ui.settings.SettingsPage
 import java.time.Duration
 import java.time.Instant
@@ -41,6 +46,8 @@ class HomeViewModelTest {
     private val a = app("A")
     private val b = app("B")
     private val catalog = FakeAppCatalog(listOf(a, b))
+    private val pauseRules = InMemoryPauseRuleStore()
+    private val pauses = mutableListOf<Triple<AppKey, LaunchOrigin, Duration>>()
 
     // Le délai d'annulation n'avance jamais : le retrait reste en attente.
     private val removeFavorite = RemoveFavorite(favorites, TestScope())
@@ -57,9 +64,15 @@ class HomeViewModelTest {
                 emptyMap()
             },
             catalog,
-            LaunchApp(launcher, events, clock),
+            LaunchApp(
+                launcher,
+                events,
+                PauseGate(pauseRules, InMemoryPauseEventStore(), InMemorySettingsStore(), clock),
+                clock
+            ),
             AddFavorite(favorites, clock),
-            removeFavorite
+            removeFavorite,
+            PauseRequester { key, origin, delay -> pauses += Triple(key, origin, delay) }
         )
     }
 
@@ -144,6 +157,16 @@ class HomeViewModelTest {
             ),
             launcher.launched
         )
+    }
+
+    @Test
+    fun `app under pause asks for the pause instead of launching`() = runTest {
+        pauseRules.set(PauseRule(a.key, active = true))
+
+        vm().onFavoriteClick(a.key)
+
+        assertEquals(emptyList<Any>(), launcher.launched)
+        assertEquals(listOf(Triple(a.key, LaunchOrigin.FAVORITE, Duration.ofSeconds(5))), pauses)
     }
 
     @Test

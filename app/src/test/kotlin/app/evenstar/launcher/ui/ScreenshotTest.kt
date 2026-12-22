@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import app.evenstar.domain.apps.AppShortcut
 import app.evenstar.domain.apps.InstalledApp
+import app.evenstar.domain.apps.LaunchOrigin
 import app.evenstar.domain.apps.LongPressMenu
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.UserProfileKind
@@ -56,7 +57,13 @@ import app.evenstar.launcher.ui.home.HomeUiState
 import app.evenstar.launcher.ui.longpress.LongPressActions
 import app.evenstar.launcher.ui.longpress.LongPressSheet
 import app.evenstar.launcher.ui.longpress.LongPressUiState
+import app.evenstar.launcher.ui.pause.PauseActions
+import app.evenstar.launcher.ui.pause.PauseOverlay
+import app.evenstar.launcher.ui.pause.PauseStep
+import app.evenstar.launcher.ui.pause.PauseUiState
 import app.evenstar.launcher.ui.safety.SafeModeScreen
+import app.evenstar.launcher.ui.settings.PauseAppChoice
+import app.evenstar.launcher.ui.settings.PauseSettingsState
 import app.evenstar.launcher.ui.settings.SettingsActions
 import app.evenstar.launcher.ui.settings.SettingsPage
 import app.evenstar.launcher.ui.settings.SettingsSheet
@@ -299,7 +306,20 @@ class ScreenshotTest {
                                 "YouTube"
                             )!!
                         ),
-                        page
+                        page,
+                        pause = PauseSettingsState(
+                            listOf("Agenda", "Instagram", "Notes", "YouTube").map {
+                                PauseAppChoice(
+                                    InstalledApp(
+                                        AppKey("pkg.$it", "Main", UserProfileKind.PERSONAL),
+                                        it
+                                    ),
+                                    paused = it == "YouTube" || it == "Instagram"
+                                )
+                            },
+                            gaveUpThisWeek = 4,
+                            openedToday = 2
+                        )
                     )
                 }
             }
@@ -315,12 +335,55 @@ class ScreenshotTest {
             }
         }
         shown = true to Accent.AMBER
-        for ((name, shownPage) in listOf("list" to null, "search" to SettingsPage.SEARCH)) {
+        for ((name, shownPage) in listOf(
+            "list" to null,
+            "search" to SettingsPage.SEARCH,
+            "pause" to SettingsPage.PAUSE
+        )) {
             page = shownPage
             compose.waitForIdle()
             compose.onRoot().captureRoboImage("src/test/snapshots/settings_390x844_$name.png")
         }
     }
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp$DEVICE")
+    fun pauseBreathe() = capture("pause_390x844_breathe") {
+        PauseOverlay(samplePause, noPauseActions)
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp$DEVICE")
+    fun pauseIntention() = capture("pause_390x844_intention") {
+        PauseOverlay(
+            samplePause.copy(
+                remainingSeconds = 0,
+                step = PauseStep.INTENTION,
+                intention = "Me détendre"
+            ),
+            noPauseActions
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp$DEVICE")
+    fun pauseLargeText() = capture("pause_390x844_intention_text200", fontScale = 2f) {
+        PauseOverlay(
+            samplePause.copy(remainingSeconds = 0, step = PauseStep.INTENTION),
+            noPauseActions
+        )
+    }
+
+    private val samplePause = PauseUiState(
+        AppKey("pkg.youtube", "Main", UserProfileKind.PERSONAL),
+        LaunchOrigin.FAVORITE,
+        "YouTube",
+        totalSeconds = 9,
+        remainingSeconds = 6,
+        openingNumber = 3,
+        gaveUpThisWeek = 4
+    )
+    private val noPauseActions = PauseActions({}, {}, {}, {}, {})
 
     @Test
     @Config(qualifiers = "w390dp-h844dp$DEVICE")
