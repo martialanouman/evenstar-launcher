@@ -4,6 +4,7 @@ import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.UserProfileKind
 import app.evenstar.domain.fakes.FakeAppCatalog
+import app.evenstar.domain.search.calc.CalcSearchProvider
 import java.time.Duration
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
@@ -66,5 +67,14 @@ class SearchTest {
     @Test
     fun `blank query returns no results`() = runTest {
         assertEquals(emptyList<SectionResults>(), search(flowOf("  ")).toList().last())
+    }
+
+    @Test
+    fun `calculation comes first`() = runTest {
+        val sections = Search(listOf(WebSearchProvider, CalcSearchProvider), Duration.ZERO)(
+            flowOf("12*3")
+        ).toList().last()
+
+        assertEquals(listOf(SearchSection.CALC, SearchSection.WEB), sections.map { it.section })
     }
 }

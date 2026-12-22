@@ -2,6 +2,7 @@ package app.evenstar.launcher.adapter.system
 
 import android.app.Application
 import android.app.SearchManager
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.ResolveInfo
@@ -23,6 +24,14 @@ class IntentExternalActionsTest {
         IntentExternalActions(context).openDigitalWellbeing()
 
         assertEquals(Settings.ACTION_SETTINGS, shadowOf(context).nextStartedActivity.action)
+    }
+
+    @Test
+    fun `copies text to the clipboard`() {
+        IntentExternalActions(context).copyToClipboard("32797,85")
+
+        val clip = context.getSystemService(ClipboardManager::class.java).primaryClip!!
+        assertEquals("32797,85", clip.getItemAt(0).text)
     }
 
     @Test

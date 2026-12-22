@@ -29,6 +29,12 @@ object EvenstarRules {
     val PAUSE_DURATIONS_MIN: List<Int> = listOf(5, 10, 20)
     val EUR_TO_XOF: BigDecimal = BigDecimal("655.957")
     val SEARCH_DEBOUNCE: Duration = Duration.ofMillis(30)
+
+    // Calcul : au-delà, pas de résultat plutôt qu'un affichage illisible ou une pile trop profonde.
+    const val CALC_MAX_LENGTH = 200
+    const val CALC_MAX_DIGITS = 30
+    const val CONVERSION_DECIMALS = 3
+    const val CURRENCY_DECIMALS = 2
     val SUMMARY_DEFAULT_TIME: LocalTime = LocalTime.of(18, 0)
     const val CRASH_LOOP_COUNT = 2
     val CRASH_LOOP_WINDOW: Duration = Duration.ofSeconds(60)

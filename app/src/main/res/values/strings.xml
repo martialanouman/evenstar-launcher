@@ -4,8 +4,12 @@
     <string name="back_to_home">Retour à l\'accueil</string>
     <string name="recents">RÉCENTS</string>
     <string name="search_hint">Rechercher…</string>
-    <string name="search_label">Rechercher une app ou sur le web</string>
+    <string name="search_label">Rechercher une app, un calcul ou sur le web</string>
     <string name="clear_search">Effacer la recherche</string>
+    <string name="search_section_calc">CALCUL</string>
+    <string name="search_calc">= %1$s</string>
+    <string name="search_calc_glyph">=</string>
+    <string name="search_conversion">%1$s %2$s</string>
     <string name="search_section_apps">APPLICATIONS</string>
     <string name="search_section_web">CONTINUER AVEC</string>
     <string name="search_web">Chercher « %1$s » sur le web</string>

@@ -14,6 +14,7 @@ import app.evenstar.domain.search.AppSearchProvider
 import app.evenstar.domain.search.Search
 import app.evenstar.domain.search.WebResult
 import app.evenstar.domain.search.WebSearchProvider
+import app.evenstar.domain.search.convert.ConversionSearchProvider
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -36,7 +37,11 @@ class SearchViewModelTest {
     private val vm by lazy {
         SearchViewModel(
             Search(
-                listOf(AppSearchProvider(FakeAppCatalog(listOf(whatsApp))), WebSearchProvider),
+                listOf(
+                    ConversionSearchProvider,
+                    AppSearchProvider(FakeAppCatalog(listOf(whatsApp))),
+                    WebSearchProvider
+                ),
                 Duration.ZERO
             ),
             LaunchApp(launcher, InMemoryLaunchEventStore(), FakeClock(Instant.EPOCH)),
@@ -59,6 +64,17 @@ class SearchViewModelTest {
         vm.onSubmit()
 
         assertEquals(listOf(whatsApp.key to LaunchOrigin.SEARCH), launcher.launched)
+    }
+
+    @Test
+    fun `enter copies a conversion without thousands separator`() = runTest {
+        backgroundScope.launch { vm.results.collect {} }
+        vm.onQueryChange("50 €")
+        vm.results.first { it.isNotEmpty() }
+
+        vm.onSubmit()
+
+        assertEquals(listOf("32797,85"), external.copied)
     }
 
     @Test
