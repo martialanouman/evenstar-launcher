@@ -39,6 +39,16 @@ object EvenstarDimens {
     val BubbleLetterSize = 44.sp
     const val BUBBLE_LINGER_MILLIS = 900L
     val SafeModeGap = 12.dp
+    val SearchTextSize = 22.sp
+    val SearchTextSpacing = (-0.4).sp
+    val ResultRow = 56.dp
+    val ResultCorner = 14.dp
+    val ResultPadding = 8.dp
+    val ResultGap = 12.dp
+    val ResultGlyph = 36.dp
+    val ResultGlyphCorner = 10.dp
+    val ResultNameSize = 17.sp
+    const val HIGHLIGHT_ALPHA = 0.1f
 
     val FavoriteSpacing = (-0.6).sp
     const val FAVORITE_LINE_HEIGHT = 1.15f

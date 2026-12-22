@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,7 +35,11 @@ import androidx.compose.ui.text.font.FontWeight
 import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.drawer.DrawerContent
+import app.evenstar.domain.search.SearchResult
+import app.evenstar.domain.search.SectionResults
 import app.evenstar.launcher.R
+import app.evenstar.launcher.ui.search.SearchField
+import app.evenstar.launcher.ui.search.SearchResults
 import app.evenstar.launcher.ui.theme.EvenstarDimens
 import app.evenstar.launcher.ui.theme.EvenstarIcons
 import app.evenstar.launcher.ui.theme.contrastColor
@@ -52,8 +57,14 @@ fun DrawerScreen(
     // null : pas d'étoile (écran de secours).
     onToggleFavorite: ((AppKey) -> Unit)? = null,
     // null : pas de menu (écran de secours).
-    onLongPress: ((InstalledApp) -> Unit)? = null
+    onLongPress: ((InstalledApp) -> Unit)? = null,
+    // null : pas de recherche (écran de secours).
+    search: DrawerSearch? = null
 ) {
+    // Vide à chaque ouverture : le ViewModel repart d'une saisie vierge.
+    var query by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(Unit) { search?.onQueryChange(query) }
+    val searching = search?.takeIf { query.isNotBlank() }
     val row: @Composable (InstalledApp) -> Unit = { app ->
         AppRow(app, app.key in favorites, onAppClick, onToggleFavorite, onLongPress)
     }
@@ -87,20 +98,44 @@ fun DrawerScreen(
             .safeDrawingPadding()
     ) {
         Column(Modifier.padding(start = EvenstarDimens.DrawerStart)) {
-            if (onClose != null) {
-                IconButton(
-                    onClick = onClose,
-                    modifier = Modifier.size(
-                        EvenstarDimens.BackButtonWidth,
-                        EvenstarDimens.BackButtonHeight
-                    )
-                ) {
-                    Icon(
-                        EvenstarIcons.ChevronLeft,
-                        stringResource(R.string.back_to_home),
-                        tint = colors.onBackground
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onClose != null) {
+                    IconButton(
+                        onClick = onClose,
+                        modifier = Modifier.size(
+                            EvenstarDimens.BackButtonWidth,
+                            EvenstarDimens.BackButtonHeight
+                        )
+                    ) {
+                        Icon(
+                            EvenstarIcons.ChevronLeft,
+                            stringResource(R.string.back_to_home),
+                            tint = colors.onBackground
+                        )
+                    }
+                }
+                if (search != null) {
+                    SearchField(
+                        query,
+                        onQueryChange = {
+                            query = it
+                            search.onQueryChange(it)
+                        },
+                        onSubmit = search.onSubmit,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = EvenstarDimens.ResultPadding)
                     )
                 }
+            }
+            if (searching != null) {
+                SearchResults(
+                    searching.results,
+                    searching.onResultClick,
+                    onLongPress,
+                    Modifier.padding(end = EvenstarDimens.DrawerStart)
+                )
+                return@Column
             }
             LazyColumn(
                 state = listState,
@@ -118,6 +153,7 @@ fun DrawerScreen(
                 }
             }
         }
+        if (searching != null) return@Box
         LetterRail(
             present = letterIndex.keys,
             onLetter = { letter ->
@@ -138,6 +174,14 @@ fun DrawerScreen(
         }
     }
 }
+
+/** Recherche intégrée au tiroir : dès la première lettre, les résultats remplacent la liste A-Z. */
+class DrawerSearch(
+    val results: List<SectionResults>,
+    val onQueryChange: (String) -> Unit,
+    val onResultClick: (SearchResult) -> Unit,
+    val onSubmit: () -> Unit
+)
 
 private const val RECENTS_KEY = "recent:"
 
