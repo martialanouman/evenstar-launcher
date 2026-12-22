@@ -22,6 +22,7 @@ class DataStoreSettingsStore(private val store: DataStore<Preferences>) : Settin
                 set(WALLPAPER, next.wallpaper.name)
                 set(TEXT_SCALE, next.textScale)
                 set(DOCK_ENABLED, next.dockEnabled)
+                set(HISTORY_ENABLED, next.historyEnabled)
             }
         }
     }
@@ -33,7 +34,8 @@ class DataStoreSettingsStore(private val store: DataStore<Preferences>) : Settin
             accent = enumOr(this[ACCENT], defaults.accent),
             wallpaper = enumOr(this[WALLPAPER], defaults.wallpaper),
             textScale = this[TEXT_SCALE] ?: defaults.textScale,
-            dockEnabled = this[DOCK_ENABLED] ?: defaults.dockEnabled
+            dockEnabled = this[DOCK_ENABLED] ?: defaults.dockEnabled,
+            historyEnabled = this[HISTORY_ENABLED] ?: defaults.historyEnabled
         )
     }
 
@@ -47,5 +49,6 @@ class DataStoreSettingsStore(private val store: DataStore<Preferences>) : Settin
         val WALLPAPER = stringPreferencesKey("wallpaper")
         val TEXT_SCALE = floatPreferencesKey("text_scale")
         val DOCK_ENABLED = booleanPreferencesKey("dock_enabled")
+        val HISTORY_ENABLED = booleanPreferencesKey("history_enabled")
     }
 }

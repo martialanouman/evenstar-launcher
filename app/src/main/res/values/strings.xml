@@ -10,6 +10,17 @@
     <string name="search_calc">= %1$s</string>
     <string name="search_calc_glyph">=</string>
     <string name="search_conversion">%1$s %2$s</string>
+    <string name="search_section_history">RECHERCHES RÉCENTES</string>
+    <string name="search_section_keywords">MOT-CLÉ</string>
+    <string name="search_keyword">Chercher « %2$s » sur %1$s</string>
+    <string name="search_section">Recherche</string>
+    <string name="search_history">Historique de recherche</string>
+    <string name="search_history_summary">Garde sur le téléphone les recherches validées. Le désactiver les efface.</string>
+    <string name="keyword">Mot-clé</string>
+    <string name="keyword_label">Nom</string>
+    <string name="keyword_template">Adresse, {q} pour la recherche</string>
+    <string name="add_keyword">Ajouter le mot-clé</string>
+    <string name="delete_keyword">Supprimer le mot-clé %1$s</string>
     <string name="search_section_apps">APPLICATIONS</string>
     <string name="search_section_web">CONTINUER AVEC</string>
     <string name="search_web">Chercher « %1$s » sur le web</string>

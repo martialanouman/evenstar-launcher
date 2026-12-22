@@ -107,6 +107,8 @@ object EvenstarDimens {
     val SettingsCaptionBottom = 8.dp
     val SegmentHeight = 48.dp
     val SegmentGap = 8.dp
+    val KeywordWidth = 40.dp
+    val KeywordFieldWidth = 120.dp
     val SelectedBorder = 2.dp
     val SettingsRow = 62.dp
     val SettingsRowGap = 16.dp

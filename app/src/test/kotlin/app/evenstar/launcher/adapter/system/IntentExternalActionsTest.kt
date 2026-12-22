@@ -27,6 +27,19 @@ class IntentExternalActionsTest {
     }
 
     @Test
+    fun `keyword opens its address with the encoded query`() {
+        IntentExternalActions(context).openKeyword(
+            "https://www.youtube.com/results?search_query={q}",
+            "lofi & café"
+        )
+
+        assertEquals(
+            "https://www.youtube.com/results?search_query=lofi+%26+caf%C3%A9",
+            shadowOf(context).nextStartedActivity.dataString
+        )
+    }
+
+    @Test
     fun `copies text to the clipboard`() {
         IntentExternalActions(context).copyToClipboard("32797,85")
 

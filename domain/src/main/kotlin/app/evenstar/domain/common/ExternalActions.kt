@@ -8,6 +8,9 @@ interface ExternalActions {
     /** Bien-être numérique, ou les réglages Android s'il est absent. */
     fun openDigitalWellbeing()
 
+    /** Ouvre [template] avec `{q}` remplacé par [query] encodée pour une URL. */
+    fun openKeyword(template: String, query: String)
+
     /** Copie un texte ; Android confirme lui-même la copie. */
     fun copyToClipboard(text: String)
 }

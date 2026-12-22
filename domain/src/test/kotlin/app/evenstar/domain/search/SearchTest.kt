@@ -4,8 +4,11 @@ import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.UserProfileKind
 import app.evenstar.domain.fakes.FakeAppCatalog
+import app.evenstar.domain.fakes.InMemorySearchHistoryStore
 import app.evenstar.domain.search.calc.CalcSearchProvider
+import app.evenstar.domain.search.history.HistorySearchProvider
 import java.time.Duration
+import java.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -76,5 +79,17 @@ class SearchTest {
         ).toList().last()
 
         assertEquals(listOf(SearchSection.CALC, SearchSection.WEB), sections.map { it.section })
+    }
+
+    @Test
+    fun `blank query shows only the history`() = runTest {
+        val history = InMemorySearchHistoryStore().apply { record("lofi", Instant.EPOCH) }
+        val withHistory =
+            Search(listOf(HistorySearchProvider(history), apps, WebSearchProvider), Duration.ZERO)
+
+        assertEquals(
+            listOf(SectionResults(SearchSection.HISTORY, listOf(HistoryResult("lofi")))),
+            withHistory(flowOf("")).toList().last()
+        )
     }
 }

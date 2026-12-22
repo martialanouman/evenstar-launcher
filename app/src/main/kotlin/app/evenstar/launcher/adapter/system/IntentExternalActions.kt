@@ -9,7 +9,9 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import app.evenstar.domain.common.ExternalActions
+import app.evenstar.domain.search.keywords.Keyword
 import app.evenstar.launcher.R
+import java.net.URLEncoder
 
 class IntentExternalActions(private val context: Context) : ExternalActions {
     override fun webSearch(query: String) {
@@ -27,6 +29,11 @@ class IntentExternalActions(private val context: Context) : ExternalActions {
             // Intent.resolveActivity renverrait le composant explicite sans vérifier qu'il existe.
             .firstOrNull { context.packageManager.resolveActivity(it, 0) != null }
         start(wellbeing ?: Intent(Settings.ACTION_SETTINGS))
+    }
+
+    override fun openKeyword(template: String, query: String) {
+        val url = template.replace(Keyword.QUERY, URLEncoder.encode(query, Charsets.UTF_8))
+        start(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     }
 
     override fun copyToClipboard(text: String) {
