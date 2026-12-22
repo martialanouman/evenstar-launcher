@@ -2,6 +2,7 @@ package app.evenstar.domain.search
 
 import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.search.convert.Conversion
+import app.evenstar.domain.search.keywords.Keyword
 import java.math.BigDecimal
 
 sealed interface SearchResult {
@@ -16,6 +17,17 @@ data class AppResult(val app: InstalledApp, override val score: Int) : SearchRes
 data class WebResult(val query: String) : SearchResult {
     override val score get() = 0
     override val section get() = SearchSection.WEB
+}
+
+data class KeywordResult(val keyword: Keyword, val query: String) : SearchResult {
+    override val score get() = 0
+    override val section get() = SearchSection.KEYWORDS
+}
+
+/** Recherche passée, proposée quand le champ est vide. */
+data class HistoryResult(val text: String) : SearchResult {
+    override val score get() = 0
+    override val section get() = SearchSection.HISTORY
 }
 
 data class CalcResult(val value: BigDecimal) : SearchResult {
