@@ -2,11 +2,13 @@ package app.evenstar.launcher.ui.drawer
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -32,9 +34,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.drawer.DrawerContent
+import app.evenstar.domain.search.HistoryResult
 import app.evenstar.domain.search.SearchResult
 import app.evenstar.domain.search.SectionResults
 import app.evenstar.launcher.R
@@ -73,8 +77,13 @@ fun DrawerScreen(
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     // Rang de chaque lettre dans la liste : récents d'abord, puis un en-tête et les apps par section.
-    val letterIndex = remember(content) {
-        var index = if (content.recents.isEmpty()) 0 else 1 + content.recents.size
+    // Champ vide : seules les recherches passées peuvent sortir.
+    val history = search?.takeIf { query.isBlank() }?.results.orEmpty()
+        .flatMap { it.results }
+        .filterIsInstance<HistoryResult>()
+    val letterIndex = remember(content, history.size) {
+        var index = (if (history.isEmpty()) 0 else 1 + history.size) +
+            (if (content.recents.isEmpty()) 0 else 1 + content.recents.size)
         content.sections.associate { section ->
             (section.letter to index).also {
                 index +=
@@ -82,6 +91,8 @@ fun DrawerScreen(
             }
         }
     }
+    // L'historique arrive après la liste : sans ça, elle resterait ancrée sous lui, hors de vue.
+    LaunchedEffect(history) { if (history.isNotEmpty()) listState.scrollToItem(0) }
     var bubble by remember { mutableStateOf<Char?>(null) }
     var railPressed by remember { mutableStateOf(false) }
     LaunchedEffect(railPressed) {
@@ -141,6 +152,17 @@ fun DrawerScreen(
                 state = listState,
                 modifier = Modifier.padding(end = EvenstarDimens.RailWidth)
             ) {
+                if (history.isNotEmpty()) {
+                    item(key = HISTORY_KEY) {
+                        SectionHeader(stringResource(R.string.search_section_history))
+                    }
+                    items(history, key = { HISTORY_KEY + it.text }) { past ->
+                        HistoryRow(past.text) {
+                            query = past.text
+                            search?.onQueryChange(past.text)
+                        }
+                    }
+                }
                 if (content.recents.isNotEmpty()) {
                     item(key = RECENTS_KEY) { SectionHeader(stringResource(R.string.recents)) }
                     items(content.recents, key = { RECENTS_KEY + it.key }) { row(it) }
@@ -184,6 +206,24 @@ class DrawerSearch(
 )
 
 private const val RECENTS_KEY = "recent:"
+private const val HISTORY_KEY = "history:"
+
+@Composable
+private fun HistoryRow(text: String, onClick: () -> Unit) {
+    Text(
+        text,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontSize = EvenstarDimens.AppNameSize,
+        letterSpacing = EvenstarDimens.AppNameSpacing,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = EvenstarDimens.TouchTarget)
+            .clickable(onClick = onClick)
+            .wrapContentHeight(Alignment.CenterVertically)
+    )
+}
 
 @Composable
 private fun SectionHeader(title: String) {

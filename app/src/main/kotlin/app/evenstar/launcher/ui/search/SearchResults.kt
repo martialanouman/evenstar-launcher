@@ -21,7 +21,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,14 +35,18 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.search.AppResult
 import app.evenstar.domain.search.CalcResult
 import app.evenstar.domain.search.ConversionResult
+import app.evenstar.domain.search.HistoryResult
+import app.evenstar.domain.search.KeywordResult
 import app.evenstar.domain.search.SearchResult
 import app.evenstar.domain.search.SearchSection
 import app.evenstar.domain.search.SectionResults
@@ -66,10 +73,16 @@ fun SearchField(
         letterSpacing = EvenstarDimens.SearchTextSpacing
     )
     val label = stringResource(R.string.search_label)
+    // Texte remplacé de l'extérieur (recherche passée) : curseur à la fin, pas au début.
+    var value by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
+    if (value.text != query) value = TextFieldValue(query, TextRange(query.length))
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         BasicTextField(
-            value = query,
-            onValueChange = onQueryChange,
+            value = value,
+            onValueChange = {
+                value = it
+                if (it.text != query) onQueryChange(it.text)
+            },
             singleLine = true,
             textStyle = style,
             cursorBrush = SolidColor(colors.primary),
@@ -127,6 +140,8 @@ private fun resultKey(result: SearchResult): String = when (result) {
     is WebResult -> "web"
     is CalcResult -> "calc"
     is ConversionResult -> "conversion"
+    is KeywordResult -> "keyword"
+    is HistoryResult -> "history:" + result.text
 }
 
 @Composable
@@ -134,7 +149,9 @@ private fun SectionTitle(section: SearchSection) {
     Text(
         stringResource(
             when (section) {
+                SearchSection.HISTORY -> R.string.search_section_history
                 SearchSection.CALC -> R.string.search_section_calc
+                SearchSection.KEYWORDS -> R.string.search_section_keywords
                 SearchSection.APPS -> R.string.search_section_apps
                 SearchSection.WEB -> R.string.search_section_web
             }
@@ -163,6 +180,9 @@ private fun ResultRow(
     val name = when (result) {
         is AppResult -> result.app.label
         is WebResult -> stringResource(R.string.search_web, result.query)
+        is KeywordResult ->
+            stringResource(R.string.search_keyword, result.keyword.label, result.query)
+        is HistoryResult -> result.text
         is CalcResult -> stringResource(R.string.search_calc, formatNumber(result.value))
         is ConversionResult -> with(result.conversion) {
             stringResource(R.string.search_conversion, formatNumber(this.result), to.symbol)
@@ -170,7 +190,8 @@ private fun ResultRow(
     }
     val glyph = when (result) {
         is AppResult -> result.app.label.take(1).uppercase()
-        is WebResult -> null
+        is WebResult, is HistoryResult -> null
+        is KeywordResult -> result.keyword.keyword
         is CalcResult, is ConversionResult -> stringResource(R.string.search_calc_glyph)
     }
     val longPress = app?.let { onLongPress }

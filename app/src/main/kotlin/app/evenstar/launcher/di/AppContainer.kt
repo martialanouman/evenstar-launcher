@@ -28,13 +28,21 @@ import app.evenstar.domain.search.Search
 import app.evenstar.domain.search.WebSearchProvider
 import app.evenstar.domain.search.calc.CalcSearchProvider
 import app.evenstar.domain.search.convert.ConversionSearchProvider
+import app.evenstar.domain.search.history.HistorySearchProvider
+import app.evenstar.domain.search.history.RecordSearch
+import app.evenstar.domain.search.history.SearchHistoryStore
+import app.evenstar.domain.search.history.SetSearchHistoryEnabled
+import app.evenstar.domain.search.keywords.KeywordSearchProvider
+import app.evenstar.domain.search.keywords.KeywordStore
 import app.evenstar.domain.settings.SettingsStore
 import app.evenstar.domain.usage.LaunchEventStore
 import app.evenstar.domain.usage.PurgeOldLaunchEvents
 import app.evenstar.launcher.adapter.persistence.datastore.DataStoreSettingsStore
 import app.evenstar.launcher.adapter.persistence.room.EvenstarDatabase
 import app.evenstar.launcher.adapter.persistence.room.RoomFavoriteStore
+import app.evenstar.launcher.adapter.persistence.room.RoomKeywordStore
 import app.evenstar.launcher.adapter.persistence.room.RoomLaunchEventStore
+import app.evenstar.launcher.adapter.persistence.room.RoomSearchHistoryStore
 import app.evenstar.launcher.adapter.safety.SharedPrefsCrashLog
 import app.evenstar.launcher.adapter.system.DefaultDockResolver
 import app.evenstar.launcher.adapter.system.IntentExternalActions
@@ -86,8 +94,14 @@ class AppContainer(context: Context) {
     private val cleanUpUninstalledApp =
         CleanUpUninstalledApp(PackageCleaner(launchEvents::deleteFor), favorites)
     val buildDrawerSections = BuildDrawerSections()
+    val keywords: KeywordStore = RoomKeywordStore(db.searchDao())
+    private val searchHistory: SearchHistoryStore = RoomSearchHistoryStore(db.searchDao())
+    val recordSearch = RecordSearch(searchHistory, settings, clock)
+    val setSearchHistoryEnabled = SetSearchHistoryEnabled(settings, searchHistory)
     val search = Search(
         listOf(
+            HistorySearchProvider(searchHistory),
+            KeywordSearchProvider(keywords),
             CalcSearchProvider,
             ConversionSearchProvider,
             AppSearchProvider(appCatalog),

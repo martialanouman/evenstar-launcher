@@ -35,8 +35,39 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
-/** À la création d'une base neuve, le profil par défaut existe déjà. */
-val SEED_DEFAULT_PROFILE = object : RoomDatabase.Callback() {
-    override suspend fun onCreate(connection: SQLiteConnection) =
+/** Mots-clés proposés d'office : y (YouTube), m (Maps), w (Wikipédia). */
+private const val INSERT_DEFAULT_KEYWORDS =
+    "INSERT OR IGNORE INTO search_keyword (keyword, template, label) VALUES " +
+        "('y', 'https://www.youtube.com/results?search_query={q}', 'YouTube'), " +
+        "('m', 'https://www.google.com/maps/search/?api=1&query={q}', 'Maps'), " +
+        "('w', 'https://fr.wikipedia.org/w/index.php?search={q}', 'Wikipédia')"
+
+/** v3 : mots-clés et historique de recherche. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `search_keyword` (`keyword` TEXT NOT NULL, " +
+                "`template` TEXT NOT NULL, `label` TEXT NOT NULL, PRIMARY KEY(`keyword`))"
+        )
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `search_history` (`text` TEXT NOT NULL, " +
+                "`at` INTEGER NOT NULL, `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL)"
+        )
+        connection.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_search_history_text` " +
+                "ON `search_history` (`text`)"
+        )
+        connection.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_search_history_at` ON `search_history` (`at`)"
+        )
+        connection.execSQL(INSERT_DEFAULT_KEYWORDS)
+    }
+}
+
+/** À la création d'une base neuve, le profil par défaut et les mots-clés existent déjà. */
+val SEED_ON_CREATE = object : RoomDatabase.Callback() {
+    override suspend fun onCreate(connection: SQLiteConnection) {
         connection.execSQL(INSERT_DEFAULT_PROFILE)
+        connection.execSQL(INSERT_DEFAULT_KEYWORDS)
+    }
 }

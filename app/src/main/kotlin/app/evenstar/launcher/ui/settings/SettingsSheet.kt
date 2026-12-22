@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import app.evenstar.domain.common.EvenstarRules
+import app.evenstar.domain.search.keywords.Keyword
 import app.evenstar.domain.settings.Accent
 import app.evenstar.domain.settings.Hue
 import app.evenstar.domain.settings.Settings
@@ -71,7 +72,15 @@ data class SettingsActions(
     val onTextScale: (Float) -> Unit,
     val onDockEnabled: (Boolean) -> Unit,
     val onOpenWellbeing: () -> Unit,
-    val onManageFavorites: () -> Unit
+    val onManageFavorites: () -> Unit,
+    val onHistoryEnabled: (Boolean) -> Unit = {},
+    /** false si la saisie est invalide. */
+    val onAddKeyword: (
+        keyword: String,
+        template: String,
+        label: String
+    ) -> Boolean = { _, _, _ -> false },
+    val onDeleteKeyword: (String) -> Unit = {}
 )
 
 /** Réglages en feuille sur l'accueil (prototype). [dark] : thème affiché, pour les aperçus. */
@@ -80,7 +89,8 @@ fun BoxScope.SettingsSheet(
     settings: Settings,
     dark: Boolean,
     time: LocalTime,
-    actions: SettingsActions
+    actions: SettingsActions,
+    keywords: List<Keyword> = emptyList()
 ) {
     val window = LocalWindowInfo.current.containerSize.height
     val maxHeight =
@@ -159,6 +169,14 @@ fun BoxScope.SettingsSheet(
                 }
             }
         }
+        Caption(R.string.search_section)
+        SwitchRow(
+            stringResource(R.string.search_history),
+            stringResource(R.string.search_history_summary),
+            settings.historyEnabled,
+            actions.onHistoryEnabled
+        )
+        KeywordsEditor(keywords, actions.onAddKeyword, actions.onDeleteKeyword)
         LinkRow(
             stringResource(R.string.digital_wellbeing),
             stringResource(R.string.digital_wellbeing_summary),

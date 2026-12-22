@@ -33,10 +33,13 @@ import app.evenstar.domain.home.SortAndSizeFavorites
 import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
 import app.evenstar.domain.search.AppResult
 import app.evenstar.domain.search.ConversionResult
+import app.evenstar.domain.search.HistoryResult
+import app.evenstar.domain.search.KeywordResult
 import app.evenstar.domain.search.SearchSection
 import app.evenstar.domain.search.SectionResults
 import app.evenstar.domain.search.WebResult
 import app.evenstar.domain.search.convert.UnitConverter
+import app.evenstar.domain.search.keywords.Keyword
 import app.evenstar.domain.settings.Accent
 import app.evenstar.domain.settings.Settings
 import app.evenstar.domain.settings.WallpaperMode
@@ -115,7 +118,17 @@ class ScreenshotTest {
             onClose = {},
             favorites = setOf(withRecents.recents.first().key),
             onToggleFavorite = {},
-            search = DrawerSearch(emptyList(), {}, {}, {})
+            search = DrawerSearch(
+                listOf(
+                    SectionResults(
+                        SearchSection.HISTORY,
+                        listOf(HistoryResult("météo Abidjan"), HistoryResult("12 km en mi"))
+                    )
+                ),
+                {},
+                {},
+                {}
+            )
         )
     }
 
@@ -138,6 +151,30 @@ class ScreenshotTest {
                 listOf(
                     SectionResults(SearchSection.APPS, results),
                     SectionResults(SearchSection.WEB, listOf(WebResult("ca")))
+                ),
+                {},
+                {},
+                {}
+            )
+        )
+    }
+
+    /** « y lofi » : mot-clé YouTube en tête, puis le web. */
+    @Test
+    @Config(qualifiers = "w390dp-h844dp$DEVICE")
+    fun keyword() = capture("drawer_390x844_keyword", act = {
+        compose.onNode(hasSetTextAction()).performTextInput("y lofi")
+    }) {
+        val youtube = Keyword("y", "https://www.youtube.com/results?search_query={q}", "YouTube")
+        DrawerScreen(
+            sampleDrawer,
+            onAppClick = {},
+            onClose = {},
+            onLongPress = {},
+            search = DrawerSearch(
+                listOf(
+                    SectionResults(SearchSection.KEYWORDS, listOf(KeywordResult(youtube, "lofi"))),
+                    SectionResults(SearchSection.WEB, listOf(WebResult("y lofi")))
                 ),
                 {},
                 {},

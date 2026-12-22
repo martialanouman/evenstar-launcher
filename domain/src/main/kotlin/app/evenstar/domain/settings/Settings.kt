@@ -18,5 +18,6 @@ data class Settings(
     val wallpaper: WallpaperMode = WallpaperMode.SYSTEM,
     /** Une des valeurs de `EvenstarRules.TEXT_SCALES`. */
     val textScale: Float = 1f,
-    val dockEnabled: Boolean = true
+    val dockEnabled: Boolean = true,
+    val historyEnabled: Boolean = true
 )

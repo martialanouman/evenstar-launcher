@@ -7,8 +7,14 @@ import androidx.room3.RoomDatabase
 import androidx.sqlite.driver.AndroidSQLiteDriver
 
 @Database(
-    entities = [LaunchEventEntity::class, FavoriteEntity::class, FavoriteProfileEntity::class],
-    version = 2,
+    entities = [
+        LaunchEventEntity::class,
+        FavoriteEntity::class,
+        FavoriteProfileEntity::class,
+        KeywordEntity::class,
+        SearchHistoryEntity::class
+    ],
+    version = 3,
     exportSchema = true
 )
 abstract class EvenstarDatabase : RoomDatabase() {
@@ -16,13 +22,15 @@ abstract class EvenstarDatabase : RoomDatabase() {
 
     abstract fun favoriteDao(): FavoriteDao
 
+    abstract fun searchDao(): SearchDao
+
     companion object {
         fun build(context: Context): EvenstarDatabase =
             Room.databaseBuilder<EvenstarDatabase>(context, "evenstar.db").evenstar().build()
 
         /** Réglages communs à l'app et aux tests. */
         fun RoomDatabase.Builder<EvenstarDatabase>.evenstar() = setDriver(AndroidSQLiteDriver())
-            .addMigrations(MIGRATION_1_2)
-            .addCallback(SEED_DEFAULT_PROFILE)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addCallback(SEED_ON_CREATE)
     }
 }

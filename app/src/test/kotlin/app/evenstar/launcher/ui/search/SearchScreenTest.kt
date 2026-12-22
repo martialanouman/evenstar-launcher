@@ -5,7 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -18,6 +20,7 @@ import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.UserProfileKind
 import app.evenstar.domain.drawer.BuildDrawerSections
 import app.evenstar.domain.search.AppResult
+import app.evenstar.domain.search.HistoryResult
 import app.evenstar.domain.search.SearchResult
 import app.evenstar.domain.search.SearchSection
 import app.evenstar.domain.search.SectionResults
@@ -43,7 +46,7 @@ class SearchScreenTest {
     private val pressed = mutableListOf<InstalledApp>()
     private var submitted = 0
 
-    private fun show() = compose.setContent {
+    private fun show(history: List<String> = emptyList()) = compose.setContent {
         var results by remember { mutableStateOf(emptyList<SectionResults>()) }
         EvenstarTheme(dark = true) {
             DrawerScreen(
@@ -56,7 +59,12 @@ class SearchScreenTest {
                     onQueryChange = { query ->
                         queries += query
                         results = if (query.isBlank()) {
-                            emptyList()
+                            listOf(
+                                SectionResults(
+                                    SearchSection.HISTORY,
+                                    history.map(::HistoryResult)
+                                )
+                            ).filter { it.results.isNotEmpty() }
                         } else {
                             listOf(
                                 SectionResults(SearchSection.APPS, listOf(AppResult(whatsApp, 0))),
@@ -121,5 +129,16 @@ class SearchScreenTest {
         assertEquals("", queries.last())
         compose.onNodeWithText("Chercher « wa » sur le web").assertDoesNotExist()
         compose.onNodeWithText("WhatsApp").assertExists()
+    }
+
+    @Test
+    fun `past search shows on top and fills the field, cursor at the end`() {
+        show(history = listOf("lofi"))
+
+        compose.onNodeWithText("lofi").assertIsDisplayed().performClick()
+        field.performTextInput(" hip hop")
+
+        field.assertTextEquals("lofi hip hop")
+        assertEquals("lofi hip hop", queries.last())
     }
 }

@@ -8,13 +8,20 @@ import app.evenstar.domain.common.UserProfileKind
 import app.evenstar.domain.fakes.FakeAppCatalog
 import app.evenstar.domain.fakes.FakeClock
 import app.evenstar.domain.fakes.InMemoryLaunchEventStore
+import app.evenstar.domain.fakes.InMemorySearchHistoryStore
+import app.evenstar.domain.fakes.InMemorySettingsStore
 import app.evenstar.domain.fakes.RecordingAppLauncher
 import app.evenstar.domain.fakes.RecordingExternalActions
 import app.evenstar.domain.search.AppSearchProvider
+import app.evenstar.domain.search.HistoryResult
+import app.evenstar.domain.search.KeywordResult
 import app.evenstar.domain.search.Search
 import app.evenstar.domain.search.WebResult
 import app.evenstar.domain.search.WebSearchProvider
 import app.evenstar.domain.search.convert.ConversionSearchProvider
+import app.evenstar.domain.search.history.HistorySearchProvider
+import app.evenstar.domain.search.history.RecordSearch
+import app.evenstar.domain.search.keywords.Keyword
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -34,10 +41,12 @@ class SearchViewModelTest {
         InstalledApp(AppKey("pkg.whatsapp", "Main", UserProfileKind.PERSONAL), "WhatsApp")
     private val launcher = RecordingAppLauncher()
     private val external = RecordingExternalActions()
+    private val history = InMemorySearchHistoryStore()
     private val vm by lazy {
         SearchViewModel(
             Search(
                 listOf(
+                    HistorySearchProvider(history),
                     ConversionSearchProvider,
                     AppSearchProvider(FakeAppCatalog(listOf(whatsApp))),
                     WebSearchProvider
@@ -45,7 +54,8 @@ class SearchViewModelTest {
                 Duration.ZERO
             ),
             LaunchApp(launcher, InMemoryLaunchEventStore(), FakeClock(Instant.EPOCH)),
-            external
+            external,
+            RecordSearch(history, InMemorySettingsStore(), FakeClock(Instant.EPOCH))
         )
     }
 
@@ -75,6 +85,33 @@ class SearchViewModelTest {
         vm.onSubmit()
 
         assertEquals(listOf("32797,85"), external.copied)
+    }
+
+    @Test
+    fun `keyword result opens its address and records the search`() = runTest {
+        val youtube = Keyword("y", "https://www.youtube.com/results?search_query={q}", "YouTube")
+        vm.onQueryChange("y lofi")
+
+        vm.onResultClick(KeywordResult(youtube, "lofi"))
+
+        assertEquals(listOf(youtube.template to "lofi"), external.keywordsOpened)
+        assertEquals(listOf("y lofi"), history.recent(5))
+    }
+
+    @Test
+    fun `clearing the field shows the search just made`() = runTest {
+        backgroundScope.launch { vm.results.collect {} }
+        vm.onQueryChange("wa")
+        vm.results.first { it.isNotEmpty() }
+        vm.onSubmit()
+
+        vm.onQueryChange("")
+
+        assertEquals(
+            listOf(HistoryResult("wa")),
+            vm.results.first { r -> r.any { it.results.any { x -> x is HistoryResult } } }
+                .single().results
+        )
     }
 
     @Test

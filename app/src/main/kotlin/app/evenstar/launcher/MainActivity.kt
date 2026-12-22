@@ -86,7 +86,12 @@ class MainActivity : ComponentActivity() {
     private val searchViewModel: SearchViewModel by viewModels {
         viewModelFactory {
             initializer {
-                SearchViewModel(container.search, container.launchApp, container.externalActions)
+                SearchViewModel(
+                    container.search,
+                    container.launchApp,
+                    container.externalActions,
+                    container.recordSearch
+                )
             }
         }
     }
@@ -108,7 +113,14 @@ class MainActivity : ComponentActivity() {
 
     private val settingsViewModel: SettingsViewModel by viewModels {
         viewModelFactory {
-            initializer { SettingsViewModel(container.settings, container.externalActions) }
+            initializer {
+                SettingsViewModel(
+                    container.settings,
+                    container.externalActions,
+                    container.keywords,
+                    container.setSearchHistoryEnabled
+                )
+            }
         }
     }
 
@@ -190,7 +202,8 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     if (overlay == Overlay.Settings) {
-                        SettingsSheet(settings, dark, home.time, settingsActions)
+                        val keywords by settingsViewModel.keywords.collectAsStateWithLifecycle()
+                        SettingsSheet(settings, dark, home.time, settingsActions, keywords)
                     }
                     val longPress by longPressViewModel.state.collectAsStateWithLifecycle()
                     longPress?.let { LongPressSheet(it, longPressActions) }
@@ -243,7 +256,10 @@ class MainActivity : ComponentActivity() {
             onTextScale = settingsViewModel::onTextScale,
             onDockEnabled = settingsViewModel::onDockEnabled,
             onOpenWellbeing = settingsViewModel::onOpenWellbeing,
-            onManageFavorites = homeViewModel::onManageFavorites
+            onManageFavorites = homeViewModel::onManageFavorites,
+            onHistoryEnabled = settingsViewModel::onHistoryEnabled,
+            onAddKeyword = settingsViewModel::onAddKeyword,
+            onDeleteKeyword = settingsViewModel::onDeleteKeyword
         )
     }
 
