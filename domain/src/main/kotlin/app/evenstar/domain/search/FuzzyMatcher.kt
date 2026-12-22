@@ -26,8 +26,14 @@ object FuzzyMatcher {
         return match.ordinal
     }
 
-    private fun normalize(s: String) =
-        Normalizer.normalize(s, Normalizer.Form.NFD).replace(accents, "")
+    // NFD ne décompose pas les ligatures : « cœur » doit répondre à « coeur ».
+    private val ligatures = mapOf("œ" to "oe", "Œ" to "Oe", "æ" to "ae", "Æ" to "Ae")
+
+    private fun normalize(s: String) = ligatures.entries
+        .fold(Normalizer.normalize(s, Normalizer.Form.NFD)) { text, (from, to) ->
+            text.replace(from, to)
+        }
+        .replace(accents, "")
 
     /** Première lettre de chaque mot et majuscules internes : « Google Maps » → gm, « WhatsApp » → wa. */
     private fun initials(label: String) = label.split(separators)

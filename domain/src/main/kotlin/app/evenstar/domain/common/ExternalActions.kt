@@ -13,4 +13,16 @@ interface ExternalActions {
 
     /** Copie un texte ; Android confirme lui-même la copie. */
     fun copyToClipboard(text: String)
+
+    /** Fiche du contact [id] dans l'app Contacts : appel, messages, etc. */
+    fun openContact(id: Long)
+
+    /** Nouveau SMS vers [number]. */
+    fun sms(number: String)
+
+    /** Écran des réglages Android ouvert par l'action [id], ou l'accueil des réglages. */
+    fun openSystemSetting(id: String)
+
+    /** Page d'Evenstar dans les réglages Android, pour y rendre une autorisation refusée. */
+    fun openAppDetails()
 }

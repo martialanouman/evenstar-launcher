@@ -23,6 +23,8 @@ class DataStoreSettingsStore(private val store: DataStore<Preferences>) : Settin
                 set(TEXT_SCALE, next.textScale)
                 set(DOCK_ENABLED, next.dockEnabled)
                 set(HISTORY_ENABLED, next.historyEnabled)
+                set(CONTACTS_OPT_IN, next.contactsOptIn)
+                set(SYSTEM_SETTINGS_OPT_IN, next.systemSettingsOptIn)
             }
         }
     }
@@ -35,7 +37,9 @@ class DataStoreSettingsStore(private val store: DataStore<Preferences>) : Settin
             wallpaper = enumOr(this[WALLPAPER], defaults.wallpaper),
             textScale = this[TEXT_SCALE] ?: defaults.textScale,
             dockEnabled = this[DOCK_ENABLED] ?: defaults.dockEnabled,
-            historyEnabled = this[HISTORY_ENABLED] ?: defaults.historyEnabled
+            historyEnabled = this[HISTORY_ENABLED] ?: defaults.historyEnabled,
+            contactsOptIn = this[CONTACTS_OPT_IN] ?: defaults.contactsOptIn,
+            systemSettingsOptIn = this[SYSTEM_SETTINGS_OPT_IN] ?: defaults.systemSettingsOptIn
         )
     }
 
@@ -50,5 +54,7 @@ class DataStoreSettingsStore(private val store: DataStore<Preferences>) : Settin
         val TEXT_SCALE = floatPreferencesKey("text_scale")
         val DOCK_ENABLED = booleanPreferencesKey("dock_enabled")
         val HISTORY_ENABLED = booleanPreferencesKey("history_enabled")
+        val CONTACTS_OPT_IN = booleanPreferencesKey("contacts_opt_in")
+        val SYSTEM_SETTINGS_OPT_IN = booleanPreferencesKey("system_settings_opt_in")
     }
 }

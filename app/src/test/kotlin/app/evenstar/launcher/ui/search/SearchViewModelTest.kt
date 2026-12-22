@@ -13,15 +13,19 @@ import app.evenstar.domain.fakes.InMemorySettingsStore
 import app.evenstar.domain.fakes.RecordingAppLauncher
 import app.evenstar.domain.fakes.RecordingExternalActions
 import app.evenstar.domain.search.AppSearchProvider
+import app.evenstar.domain.search.ContactResult
 import app.evenstar.domain.search.HistoryResult
 import app.evenstar.domain.search.KeywordResult
 import app.evenstar.domain.search.Search
+import app.evenstar.domain.search.SystemSettingResult
 import app.evenstar.domain.search.WebResult
 import app.evenstar.domain.search.WebSearchProvider
+import app.evenstar.domain.search.contacts.Contact
 import app.evenstar.domain.search.convert.ConversionSearchProvider
 import app.evenstar.domain.search.history.HistorySearchProvider
 import app.evenstar.domain.search.history.RecordSearch
 import app.evenstar.domain.search.keywords.Keyword
+import app.evenstar.domain.search.settings.SystemSettingEntry
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -126,5 +130,23 @@ class SearchViewModelTest {
         vm.onSubmit()
 
         assertEquals(emptyList<Any>(), launcher.launched)
+    }
+
+    @Test
+    fun `contact opens its card, its second action writes`() {
+        val awa = Contact(7, "Awa Koné", "+22507000001")
+
+        vm.onResultClick(ContactResult(awa, 0))
+        vm.onMessage(awa)
+
+        assertEquals(listOf(7L), external.contactsOpened)
+        assertEquals(listOf("+22507000001"), external.texted)
+    }
+
+    @Test
+    fun `system setting opens its screen`() {
+        vm.onResultClick(SystemSettingResult(SystemSettingEntry("wifi", "Wi-Fi", emptyList()), 0))
+
+        assertEquals(listOf("wifi"), external.systemSettingsOpened)
     }
 }

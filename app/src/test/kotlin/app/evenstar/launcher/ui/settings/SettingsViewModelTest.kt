@@ -1,9 +1,11 @@
 package app.evenstar.launcher.ui.settings
 
+import app.evenstar.domain.fakes.FakeContactsSource
 import app.evenstar.domain.fakes.InMemoryKeywordStore
 import app.evenstar.domain.fakes.InMemorySearchHistoryStore
 import app.evenstar.domain.fakes.InMemorySettingsStore
 import app.evenstar.domain.fakes.RecordingExternalActions
+import app.evenstar.domain.permissions.PermissionStatus
 import app.evenstar.domain.search.history.SetSearchHistoryEnabled
 import app.evenstar.domain.search.keywords.Keyword
 import app.evenstar.domain.settings.Accent
@@ -27,8 +29,15 @@ class SettingsViewModelTest {
     private val external = RecordingExternalActions()
     private val keywords = InMemoryKeywordStore()
     private val history = InMemorySearchHistoryStore()
+    private val contacts = FakeContactsSource(permission = PermissionStatus.DENIED)
     private val vm by lazy {
-        SettingsViewModel(store, external, keywords, SetSearchHistoryEnabled(store, history))
+        SettingsViewModel(
+            store,
+            external,
+            keywords,
+            SetSearchHistoryEnabled(store, history),
+            contacts
+        )
     }
 
     @Before
@@ -76,5 +85,46 @@ class SettingsViewModelTest {
         vm.onOpenWellbeing()
 
         assertEquals(1, external.wellbeingOpened)
+    }
+
+    @Test
+    fun `contacts without permission are explained first, then enabled once granted`() {
+        vm.onContactsOptIn(true)
+        assertEquals(ContactsAccess.EXPLAIN, vm.contactsAccess.value)
+        assertFalse(store.settings.value.contactsOptIn)
+
+        vm.onContactsExplained()
+        contacts.permission = PermissionStatus.GRANTED
+        vm.onContactsPermission(true)
+
+        assertEquals(ContactsAccess.NONE, vm.contactsAccess.value)
+        assertTrue(store.settings.value.contactsOptIn)
+    }
+
+    @Test
+    fun `permission denied exposes denied state and a way to Android settings`() {
+        vm.onContactsOptIn(true)
+        vm.onContactsExplained()
+        vm.onContactsPermission(false)
+
+        assertEquals(ContactsAccess.DENIED, vm.contactsAccess.value)
+        assertFalse(store.settings.value.contactsOptIn)
+        vm.onOpenAppDetails()
+        assertEquals(1, external.appDetailsOpened)
+    }
+
+    @Test
+    fun `permission removed in Android turns the opt-in off`() {
+        runTest { store.update { it.copy(contactsOptIn = true) } }
+
+        assertEquals(ContactsAccess.DENIED, vm.contactsAccess.value)
+        assertFalse(store.settings.value.contactsOptIn)
+    }
+
+    @Test
+    fun `system settings opt-in needs no permission`() {
+        vm.onSystemSettingsOptIn(true)
+
+        assertTrue(store.settings.value.systemSettingsOptIn)
     }
 }

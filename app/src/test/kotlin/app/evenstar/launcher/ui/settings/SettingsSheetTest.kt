@@ -30,31 +30,39 @@ class SettingsSheetTest {
 
     private val events = mutableListOf<Any?>()
 
-    private fun show(settings: Settings = Settings(), page: SettingsPage? = null) =
-        compose.setContent {
-            EvenstarTheme(dark = true) {
-                Box(Modifier.fillMaxSize()) {
-                    SettingsSheet(
-                        settings,
-                        dark = true,
-                        time = LocalTime.NOON,
-                        SettingsActions(
-                            onDismiss = { events += "dismiss" },
-                            onTheme = { events += it },
-                            onAccent = { events += it },
-                            onWallpaper = { events += it },
-                            onTextScale = { events += it },
-                            onDockEnabled = { events += "dock $it" },
-                            onOpenWellbeing = { events += "wellbeing" },
-                            onManageFavorites = { events += "manage" },
-                            onHistoryEnabled = { events += "history $it" },
-                            onPage = { events += it }
-                        ),
-                        page = page
-                    )
-                }
+    private fun show(
+        settings: Settings = Settings(),
+        page: SettingsPage? = null,
+        contactsAccess: ContactsAccess = ContactsAccess.NONE
+    ) = compose.setContent {
+        EvenstarTheme(dark = true) {
+            Box(Modifier.fillMaxSize()) {
+                SettingsSheet(
+                    settings,
+                    dark = true,
+                    time = LocalTime.NOON,
+                    SettingsActions(
+                        onDismiss = { events += "dismiss" },
+                        onTheme = { events += it },
+                        onAccent = { events += it },
+                        onWallpaper = { events += it },
+                        onTextScale = { events += it },
+                        onDockEnabled = { events += "dock $it" },
+                        onOpenWellbeing = { events += "wellbeing" },
+                        onManageFavorites = { events += "manage" },
+                        onHistoryEnabled = { events += "history $it" },
+                        onPage = { events += it },
+                        onContactsOptIn = { events += "contacts $it" },
+                        onContactsExplained = { events += "explained" },
+                        onOpenAppDetails = { events += "app details" },
+                        onSystemSettingsOptIn = { events += "settings $it" }
+                    ),
+                    page = page,
+                    contactsAccess = contactsAccess
+                )
             }
         }
+    }
 
     @Test
     fun `the list opens each page and digital wellbeing`() {
@@ -125,5 +133,34 @@ class SettingsSheetTest {
         show(Settings(dockEnabled = false), SettingsPage.HOME)
 
         compose.onNodeWithText("Dock").assertIsOff()
+    }
+
+    @Test
+    fun `search sources are opt-in switches`() {
+        show(page = SettingsPage.SEARCH)
+
+        compose.onNodeWithText("Contacts").performClick()
+        compose.onNodeWithText("Réglages système").performClick()
+
+        assertEquals(listOf("contacts true", "settings true"), events)
+    }
+
+    @Test
+    fun `contacts are explained before Android asks`() {
+        show(page = SettingsPage.SEARCH, contactsAccess = ContactsAccess.EXPLAIN)
+
+        compose.onNodeWithText("Chercher dans tes contacts ?").assertExists()
+        compose.onNodeWithText("Annuler").performClick()
+
+        assertEquals(listOf("explained"), events)
+    }
+
+    @Test
+    fun `refused contacts lead to Android settings`() {
+        show(page = SettingsPage.SEARCH, contactsAccess = ContactsAccess.DENIED)
+
+        compose.onNodeWithText("Contacts non autorisés").performClick()
+
+        assertEquals(listOf("app details"), events)
     }
 }

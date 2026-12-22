@@ -118,7 +118,8 @@ class MainActivity : ComponentActivity() {
                     container.settings,
                     container.externalActions,
                     container.keywords,
-                    container.setSearchHistoryEnabled
+                    container.setSearchHistoryEnabled,
+                    container.contacts
                 )
             }
         }
@@ -197,13 +198,24 @@ class MainActivity : ComponentActivity() {
                                 results,
                                 searchViewModel::onQueryChange,
                                 searchViewModel::onResultClick,
-                                searchViewModel::onSubmit
+                                searchViewModel::onSubmit,
+                                searchViewModel::onMessage
                             )
                         )
                     }
                     (overlay as? Overlay.Settings)?.let {
                         val keywords by settingsViewModel.keywords.collectAsStateWithLifecycle()
-                        SettingsSheet(settings, dark, home.time, settingsActions, keywords, it.page)
+                        val contactsAccess by
+                            settingsViewModel.contactsAccess.collectAsStateWithLifecycle()
+                        SettingsSheet(
+                            settings,
+                            dark,
+                            home.time,
+                            settingsActions,
+                            keywords,
+                            it.page,
+                            contactsAccess
+                        )
                     }
                     val longPress by longPressViewModel.state.collectAsStateWithLifecycle()
                     longPress?.let { LongPressSheet(it, longPressActions) }
@@ -260,7 +272,12 @@ class MainActivity : ComponentActivity() {
             onHistoryEnabled = settingsViewModel::onHistoryEnabled,
             onAddKeyword = settingsViewModel::onAddKeyword,
             onDeleteKeyword = settingsViewModel::onDeleteKeyword,
-            onPage = homeViewModel::onOpenSettings
+            onPage = homeViewModel::onOpenSettings,
+            onContactsOptIn = settingsViewModel::onContactsOptIn,
+            onContactsExplained = settingsViewModel::onContactsExplained,
+            onContactsPermission = settingsViewModel::onContactsPermission,
+            onOpenAppDetails = settingsViewModel::onOpenAppDetails,
+            onSystemSettingsOptIn = settingsViewModel::onSystemSettingsOptIn
         )
     }
 

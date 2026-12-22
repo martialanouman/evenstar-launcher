@@ -1,6 +1,9 @@
 package app.evenstar.launcher.ui.settings
 
+import android.Manifest
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
@@ -27,6 +30,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -88,7 +92,12 @@ data class SettingsActions(
     ) -> Boolean = { _, _, _ -> false },
     val onDeleteKeyword: (String) -> Unit = {},
     /** null : retour à la liste. */
-    val onPage: (SettingsPage?) -> Unit = {}
+    val onPage: (SettingsPage?) -> Unit = {},
+    val onContactsOptIn: (Boolean) -> Unit = {},
+    val onContactsExplained: () -> Unit = {},
+    val onContactsPermission: (Boolean) -> Unit = {},
+    val onOpenAppDetails: () -> Unit = {},
+    val onSystemSettingsOptIn: (Boolean) -> Unit = {}
 )
 
 /**
@@ -102,7 +111,8 @@ fun BoxScope.SettingsSheet(
     time: LocalTime,
     actions: SettingsActions,
     keywords: List<Keyword> = emptyList(),
-    page: SettingsPage? = null
+    page: SettingsPage? = null,
+    contactsAccess: ContactsAccess = ContactsAccess.NONE
 ) {
     val window = LocalWindowInfo.current.containerSize.height
     val maxHeight =
@@ -126,7 +136,7 @@ fun BoxScope.SettingsSheet(
             when (page) {
                 SettingsPage.APPEARANCE -> AppearancePage(settings, dark, time, actions)
                 SettingsPage.HOME -> HomePage(settings, actions)
-                SettingsPage.SEARCH -> SearchPage(settings, keywords, actions)
+                SettingsPage.SEARCH -> SearchPage(settings, keywords, contactsAccess, actions)
             }
         }
     }
@@ -243,12 +253,50 @@ private fun HomePage(settings: Settings, actions: SettingsActions) {
 }
 
 @Composable
-private fun SearchPage(settings: Settings, keywords: List<Keyword>, actions: SettingsActions) {
+private fun SearchPage(
+    settings: Settings,
+    keywords: List<Keyword>,
+    contactsAccess: ContactsAccess,
+    actions: SettingsActions
+) {
     SwitchRow(
         stringResource(R.string.search_history),
         stringResource(R.string.search_history_summary),
         settings.historyEnabled,
         actions.onHistoryEnabled
+    )
+    Caption(R.string.search_sources)
+    SwitchRow(
+        stringResource(R.string.search_contacts),
+        stringResource(R.string.search_contacts_summary),
+        settings.contactsOptIn,
+        actions.onContactsOptIn
+    )
+    if (contactsAccess == ContactsAccess.DENIED) {
+        LinkRow(
+            stringResource(R.string.contacts_denied),
+            stringResource(R.string.contacts_denied_summary),
+            actions.onOpenAppDetails,
+            divider = false,
+            icon = EvenstarIcons.ExternalLink
+        )
+    }
+    // Hors de l'explication : la réponse d'Android arrive après sa fermeture.
+    val request = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+        actions.onContactsPermission
+    )
+    if (contactsAccess == ContactsAccess.EXPLAIN) {
+        ContactsExplanation(actions.onContactsExplained) {
+            actions.onContactsExplained()
+            request.launch(Manifest.permission.READ_CONTACTS)
+        }
+    }
+    SwitchRow(
+        stringResource(R.string.search_system_settings),
+        stringResource(R.string.search_system_settings_summary),
+        settings.systemSettingsOptIn,
+        actions.onSystemSettingsOptIn
     )
     Caption(R.string.keywords_section)
     Text(
@@ -258,6 +306,26 @@ private fun SearchPage(settings: Settings, keywords: List<Keyword>, actions: Set
         modifier = Modifier.padding(bottom = EvenstarDimens.SettingsCaptionBottom)
     )
     KeywordsEditor(keywords, actions.onAddKeyword, actions.onDeleteKeyword)
+}
+
+/** Explication avant la demande Android : « Continuer » ouvre la demande. */
+@Composable
+private fun ContactsExplanation(onCancel: () -> Unit, onContinue: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(R.string.contacts_explanation_title)) },
+        text = { Text(stringResource(R.string.contacts_explanation)) },
+        confirmButton = {
+            TextButton(onClick = onContinue) {
+                Text(stringResource(R.string.contacts_explanation_continue))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onCancel) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    )
 }
 
 @Composable

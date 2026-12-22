@@ -75,4 +75,48 @@ class IntentExternalActionsTest {
 
         assertEquals(browser.data, shadowOf(context).nextStartedActivity.data)
     }
+
+    @Test
+    fun `contact opens its card`() {
+        IntentExternalActions(context).openContact(7)
+
+        val card = shadowOf(context).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, card.action)
+        assertEquals("content://com.android.contacts/contacts/7", card.dataString)
+    }
+
+    @Test
+    fun `sms opens a message to the number`() {
+        IntentExternalActions(context).sms("+225 07 00 00 00 01")
+
+        val sms = shadowOf(context).nextStartedActivity
+        assertEquals(Intent.ACTION_SENDTO, sms.action)
+        assertEquals("smsto:+225 07 00 00 00 01", Uri.decode(sms.dataString))
+    }
+
+    @Test
+    fun `missing settings screen falls back to the settings home`() {
+        shadowOf(context).checkActivities(true)
+        val home = Intent(Settings.ACTION_SETTINGS)
+        val info = ResolveInfo().apply {
+            activityInfo = ActivityInfo().apply {
+                packageName = "settings"
+                name = "Settings"
+            }
+        }
+        shadowOf(context.packageManager).addResolveInfoForIntent(home, info)
+
+        IntentExternalActions(context).openSystemSetting("android.settings.MISSING")
+
+        assertEquals(Settings.ACTION_SETTINGS, shadowOf(context).nextStartedActivity.action)
+    }
+
+    @Test
+    fun `app details open Evenstar's page in Android settings`() {
+        IntentExternalActions(context).openAppDetails()
+
+        val started = shadowOf(context).nextStartedActivity
+        assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, started.action)
+        assertEquals(context.packageName, started.data!!.schemeSpecificPart)
+    }
 }
