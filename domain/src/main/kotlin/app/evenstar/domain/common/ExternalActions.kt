@@ -14,8 +14,8 @@ interface ExternalActions {
     /** Copie un texte ; Android confirme lui-même la copie. */
     fun copyToClipboard(text: String)
 
-    /** Composeur avec [number] prérempli : l'appel reste à confirmer, sans autorisation. */
-    fun dial(number: String)
+    /** Fiche du contact [id] dans l'app Contacts : appel, messages, etc. */
+    fun openContact(id: Long)
 
     /** Nouveau SMS vers [number]. */
     fun sms(number: String)

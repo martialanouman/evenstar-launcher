@@ -10,8 +10,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ContactSearchProviderTest {
-    private val awa = Contact("Awa Koné", "+225 07 00 00 00 01")
-    private val koffi = Contact("Koffi Yao", "+225 05 00 00 00 02")
+    private val awa = Contact(1, "Awa Koné", "+225 07 00 00 00 01")
+    private val koffi = Contact(2, "Koffi Yao", "+225 05 00 00 00 02")
     private val source = FakeContactsSource(listOf(awa, koffi))
 
     private fun provider(optIn: Boolean = true) =

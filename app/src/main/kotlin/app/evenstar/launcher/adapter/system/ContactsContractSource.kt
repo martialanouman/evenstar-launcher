@@ -34,7 +34,8 @@ class ContactsContractSource(private val context: Context, private val io: Corou
             while (cursor.moveToNext()) {
                 val name = cursor.getString(1) ?: continue
                 val number = cursor.getString(2) ?: continue
-                byContact.putIfAbsent(cursor.getLong(0), Contact(name, number))
+                val id = cursor.getLong(0)
+                byContact.putIfAbsent(id, Contact(id, name, number))
             }
         }
         byContact.values.toList()

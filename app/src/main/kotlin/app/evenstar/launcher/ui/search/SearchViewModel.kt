@@ -52,7 +52,7 @@ class SearchViewModel(
             is KeywordResult -> externalActions.openKeyword(result.keyword.template, result.query)
             is CalcResult -> copy(result.value)
             is ConversionResult -> copy(result.conversion.result)
-            is ContactResult -> externalActions.dial(result.contact.phone)
+            is ContactResult -> externalActions.openContact(result.contact.id)
             is SystemSettingResult -> externalActions.openSystemSetting(result.entry.id)
         }
     }

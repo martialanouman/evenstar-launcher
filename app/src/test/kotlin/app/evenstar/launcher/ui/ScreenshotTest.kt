@@ -179,7 +179,7 @@ class ScreenshotTest {
                 listOf(
                     SectionResults(
                         SearchSection.CONTACTS,
-                        listOf(ContactResult(Contact("Awa Koné", "+225 07 00 00 00 01"), 0))
+                        listOf(ContactResult(Contact(1, "Awa Koné", "+225 07 00 00 00 01"), 0))
                     ),
                     SectionResults(
                         SearchSection.SETTINGS,

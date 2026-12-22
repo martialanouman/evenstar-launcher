@@ -77,12 +77,12 @@ class IntentExternalActionsTest {
     }
 
     @Test
-    fun `dial prefills the number`() {
-        IntentExternalActions(context).dial("+225 07 00 00 00 01")
+    fun `contact opens its card`() {
+        IntentExternalActions(context).openContact(7)
 
-        val dial = shadowOf(context).nextStartedActivity
-        assertEquals(Intent.ACTION_DIAL, dial.action)
-        assertEquals("+225 07 00 00 00 01", dial.data!!.schemeSpecificPart)
+        val card = shadowOf(context).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, card.action)
+        assertEquals("content://com.android.contacts/contacts/7", card.dataString)
     }
 
     @Test

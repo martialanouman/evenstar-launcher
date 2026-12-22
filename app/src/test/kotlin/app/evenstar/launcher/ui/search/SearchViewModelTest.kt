@@ -133,13 +133,13 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun `contact calls through the dialer, its second action writes`() {
-        val awa = Contact("Awa Koné", "+22507000001")
+    fun `contact opens its card, its second action writes`() {
+        val awa = Contact(7, "Awa Koné", "+22507000001")
 
         vm.onResultClick(ContactResult(awa, 0))
         vm.onMessage(awa)
 
-        assertEquals(listOf("+22507000001"), external.dialed)
+        assertEquals(listOf(7L), external.contactsOpened)
         assertEquals(listOf("+22507000001"), external.texted)
     }
 

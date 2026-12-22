@@ -4,9 +4,11 @@ import android.app.SearchManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.ContactsContract
 import android.provider.Settings
 import app.evenstar.domain.common.ExternalActions
 import app.evenstar.domain.search.keywords.Keyword
@@ -42,8 +44,12 @@ class IntentExternalActions(private val context: Context) : ExternalActions {
             .setPrimaryClip(ClipData.newPlainText(label, text))
     }
 
-    override fun dial(number: String) =
-        start(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))
+    override fun openContact(id: Long) = start(
+        Intent(
+            Intent.ACTION_VIEW,
+            ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, id)
+        )
+    )
 
     override fun sms(number: String) =
         start(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)))

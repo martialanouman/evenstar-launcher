@@ -7,7 +7,7 @@ class RecordingExternalActions : ExternalActions {
     var wellbeingOpened = 0
     val copied = mutableListOf<String>()
     val keywordsOpened = mutableListOf<Pair<String, String>>()
-    val dialed = mutableListOf<String>()
+    val contactsOpened = mutableListOf<Long>()
     val texted = mutableListOf<String>()
     val systemSettingsOpened = mutableListOf<String>()
     var appDetailsOpened = 0
@@ -28,8 +28,8 @@ class RecordingExternalActions : ExternalActions {
         copied += text
     }
 
-    override fun dial(number: String) {
-        dialed += number
+    override fun openContact(id: Long) {
+        contactsOpened += id
     }
 
     override fun sms(number: String) {
