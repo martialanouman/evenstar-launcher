@@ -181,4 +181,12 @@
     <string name="pause_always">Toujours</string>
     <string name="pause_evening">Soirée %1$s–%2$s</string>
     <string name="pause_apps">Apps concernées</string>
+    <!-- Rappel de fin de session -->
+    <string name="reminder_channel">Fin de session</string>
+    <string name="reminder_title">%1$d minutes sur %2$s</string>
+    <string name="reminder_text">C\'est le temps que tu avais prévu. Tu continues, ou tu fermes ?</string>
+    <string name="reminder_close">Fermer %1$s</string>
+    <string name="reminder_more">5 minutes de plus</string>
+    <string name="notifications_denied">Notifications non autorisées</string>
+    <string name="notifications_denied_summary">Pas de rappel en fin de session. Autoriser dans Android</string>
 </resources>

@@ -4,6 +4,9 @@
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Recherche dans les contacts, en opt-in. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Rappel de fin de session de la pause, à l'heure même écran éteint. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <queries>
         <!-- Bien-être numérique (Samsung, Google), ouvert depuis les réglages. -->
@@ -37,5 +40,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".adapter.pause.PauseReminderReceiver"
+            android:exported="false" />
     </application>
 </manifest>

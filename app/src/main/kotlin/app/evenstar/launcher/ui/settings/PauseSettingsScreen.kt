@@ -1,5 +1,10 @@
 package app.evenstar.launcher.ui.settings
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -11,15 +16,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.common.EvenstarRules
 import app.evenstar.domain.pause.PauseSchedule
 import app.evenstar.domain.settings.Settings
 import app.evenstar.launcher.R
 import app.evenstar.launcher.ui.theme.EvenstarDimens
+import app.evenstar.launcher.ui.theme.EvenstarIcons
 
 data class PauseAppChoice(val app: InstalledApp, val paused: Boolean)
 
@@ -85,10 +97,37 @@ internal fun PauseSettingsPage(
         }
     }
     Caption(R.string.pause_apps)
+    // Sans notifications, pas de rappel de fin : on le demande en activant une app, jamais
+    // pendant une pause.
+    val context = LocalContext.current
+    var notificationsAllowed by remember { mutableStateOf(notificationsAllowed(context)) }
+    LifecycleResumeEffect(Unit) {
+        notificationsAllowed = notificationsAllowed(context)
+        onPauseOrDispose {}
+    }
+    val request = rememberLauncherForActivityResult(RequestPermission()) {
+        notificationsAllowed = it
+    }
+    if (!notificationsAllowed && pause.apps.any { it.paused }) {
+        LinkRow(
+            stringResource(R.string.notifications_denied),
+            stringResource(R.string.notifications_denied_summary),
+            actions.onOpenAppDetails,
+            divider = false,
+            icon = EvenstarIcons.ExternalLink
+        )
+    }
     pause.apps.forEach { (app, paused) ->
-        SwitchRow(app.label, null, paused) { actions.onPauseApp(app.key, it) }
+        SwitchRow(app.label, null, paused) {
+            actions.onPauseApp(app.key, it)
+            if (it && !notificationsAllowed) request.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 }
+
+private fun notificationsAllowed(context: Context) =
+    context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+        PackageManager.PERMISSION_GRANTED
 
 @Composable
 private fun scheduleLabel(schedule: PauseSchedule) = when (schedule) {
