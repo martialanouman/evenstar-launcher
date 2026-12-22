@@ -201,6 +201,28 @@ class SettingsSheetTest {
         assertEquals(listOf("delay 10", PauseSchedule.EVENING, "pause pkg.agenda true"), events)
     }
 
+    @Test
+    fun `paused apps without notifications point to Android settings`() {
+        show(
+            page = SettingsPage.PAUSE,
+            pause = PauseSettingsState(listOf(PauseAppChoice(youtube, true)))
+        )
+
+        compose.onNodeWithText("Notifications non autorisées").performScrollTo().performClick()
+
+        assertEquals(listOf("app details"), events)
+    }
+
+    @Test
+    fun `no notifications warning while no app is paused`() {
+        show(
+            page = SettingsPage.PAUSE,
+            pause = PauseSettingsState(listOf(PauseAppChoice(agenda, false)))
+        )
+
+        compose.onNodeWithText("Notifications non autorisées").assertDoesNotExist()
+    }
+
     private val youtube =
         InstalledApp(AppKey("pkg.youtube", "Main", UserProfileKind.PERSONAL), "YouTube")
     private val agenda =

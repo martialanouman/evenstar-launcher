@@ -27,6 +27,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.evenstar.domain.settings.Settings
 import app.evenstar.domain.settings.ThemeMode
 import app.evenstar.domain.settings.WallpaperMode
+import app.evenstar.launcher.adapter.pause.PauseReminderReceiver
 import app.evenstar.launcher.ui.drawer.DrawerScreen
 import app.evenstar.launcher.ui.drawer.DrawerSearch
 import app.evenstar.launcher.ui.drawer.DrawerViewModel
@@ -157,6 +158,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         safeMode = container.crashLoopDetector.shouldEnterSafeMode()
+        PauseReminderReceiver.dismissFrom(this, intent)
         enableEdgeToEdge()
         setContent {
             val loaded by settingsViewModel.settings.collectAsStateWithLifecycle()
@@ -346,6 +348,7 @@ class MainActivity : ComponentActivity() {
     // Appui sur la touche Accueil alors que l'accueil est déjà affiché : on referme la surcouche.
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        PauseReminderReceiver.dismissFrom(this, intent)
         homeViewModel.onCloseOverlay()
         longPressViewModel.onDismiss()
     }

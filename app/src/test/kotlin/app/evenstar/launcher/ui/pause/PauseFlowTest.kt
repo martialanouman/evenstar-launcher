@@ -23,6 +23,7 @@ import app.evenstar.domain.fakes.InMemoryPauseEventStore
 import app.evenstar.domain.fakes.InMemoryPauseRuleStore
 import app.evenstar.domain.fakes.InMemorySettingsStore
 import app.evenstar.domain.fakes.RecordingAppLauncher
+import app.evenstar.domain.fakes.RecordingPauseReminder
 import app.evenstar.domain.pause.CompletePause
 import app.evenstar.domain.pause.PauseCounters
 import app.evenstar.domain.pause.PauseGate
@@ -63,7 +64,7 @@ class PauseFlowTest {
     private val vm = PauseViewModel(
         FakeAppCatalog(listOf(youtube)),
         PauseCounters(events, clock),
-        CompletePause(events, clock),
+        CompletePause(events, RecordingPauseReminder(), clock),
         launchApp
     )
 

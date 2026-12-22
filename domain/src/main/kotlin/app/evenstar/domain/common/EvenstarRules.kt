@@ -28,6 +28,9 @@ object EvenstarRules {
     val BREATH_OUT: Duration = Duration.ofSeconds(4)
     val PAUSE_DURATIONS_MIN: List<Int> = listOf(5, 10, 20)
 
+    /** « 5 minutes de plus » sur le rappel de fin de session. */
+    val PAUSE_EXTENSION: Duration = Duration.ofMinutes(5)
+
     /** Délais de base proposés (secondes) ; 5 par défaut. */
     val PAUSE_BASE_DELAYS_S: List<Int> = listOf(3, 5, 10)
     val PAUSE_EVENING_START: LocalTime = LocalTime.of(20, 0)

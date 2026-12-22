@@ -512,7 +512,7 @@ private fun WallpaperTile(
 }
 
 @Composable
-private fun LinkRow(
+internal fun LinkRow(
     label: String,
     summary: String,
     onClick: () -> Unit,
