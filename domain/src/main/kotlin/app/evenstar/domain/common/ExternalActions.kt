@@ -7,4 +7,7 @@ interface ExternalActions {
 
     /** Bien-être numérique, ou les réglages Android s'il est absent. */
     fun openDigitalWellbeing()
+
+    /** Copie un texte ; Android confirme lui-même la copie. */
+    fun copyToClipboard(text: String)
 }

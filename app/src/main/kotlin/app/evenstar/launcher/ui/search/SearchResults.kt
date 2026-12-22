@@ -38,6 +38,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.search.AppResult
+import app.evenstar.domain.search.CalcResult
+import app.evenstar.domain.search.ConversionResult
 import app.evenstar.domain.search.SearchResult
 import app.evenstar.domain.search.SearchSection
 import app.evenstar.domain.search.SectionResults
@@ -123,6 +125,8 @@ fun SearchResults(
 private fun resultKey(result: SearchResult): String = when (result) {
     is AppResult -> result.app.key.toString()
     is WebResult -> "web"
+    is CalcResult -> "calc"
+    is ConversionResult -> "conversion"
 }
 
 @Composable
@@ -130,6 +134,7 @@ private fun SectionTitle(section: SearchSection) {
     Text(
         stringResource(
             when (section) {
+                SearchSection.CALC -> R.string.search_section_calc
                 SearchSection.APPS -> R.string.search_section_apps
                 SearchSection.WEB -> R.string.search_section_web
             }
@@ -155,7 +160,19 @@ private fun ResultRow(
 ) {
     val colors = MaterialTheme.colorScheme
     val app = (result as? AppResult)?.app
-    val name = app?.label ?: stringResource(R.string.search_web, (result as WebResult).query)
+    val name = when (result) {
+        is AppResult -> result.app.label
+        is WebResult -> stringResource(R.string.search_web, result.query)
+        is CalcResult -> stringResource(R.string.search_calc, formatNumber(result.value))
+        is ConversionResult -> with(result.conversion) {
+            stringResource(R.string.search_conversion, formatNumber(this.result), to.symbol)
+        }
+    }
+    val glyph = when (result) {
+        is AppResult -> result.app.label.take(1).uppercase()
+        is WebResult -> null
+        is CalcResult, is ConversionResult -> stringResource(R.string.search_calc_glyph)
+    }
     val longPress = app?.let { onLongPress }
     Row(
         Modifier
@@ -186,9 +203,9 @@ private fun ResultRow(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            if (app != null) {
+            if (glyph != null) {
                 Text(
-                    app.label.take(1).uppercase(),
+                    glyph,
                     color = colors.onBackground,
                     fontWeight = FontWeight.SemiBold
                 )

@@ -5,10 +5,10 @@ import java.math.BigDecimal
 import java.math.MathContext
 import kotlin.math.absoluteValue
 
-/** Calcul tapé dans la recherche : `+ − × ÷ * / ( ) ^ %`, virgule ou point décimal. */
+/** Calcul tapé dans la recherche : `+ − × x ÷ * / ( ) ^ %`, virgule ou point décimal. */
 object Calculator {
-    private const val OPERATORS = "+-−*×/÷^%"
-    private val EXPRESSION = Regex("""[\d\s.,()+\-−*×/÷^%]+""")
+    private const val OPERATORS = "+-−*×xX/÷^%"
+    private val EXPRESSION = Regex("""[\d\s.,()+\-−*×xX/÷^%]+""")
 
     /** Chiffres et au moins une opération, sans lettre : « 12 » ou « whatsapp » n'en sont pas. */
     fun looksLikeExpression(input: String): Boolean = input.matches(EXPRESSION) &&
@@ -52,7 +52,7 @@ private class Parser(private val text: String) {
         var value = unary()
         while (true) {
             value = when {
-                eat("*×") -> value.multiply(unary(), math)
+                eat("*×xX") -> value.multiply(unary(), math)
                 eat("/÷") -> value.divide(unary(), math)
                 else -> return value
             }

@@ -17,6 +17,7 @@ class CalculatorTest {
     fun `evaluates arithmetic with priorities`() {
         assertEvaluates("36", "12*3")
         assertEvaluates("14", "2+3×4")
+        assertEvaluates("14", "2+3x4")
         assertEvaluates("20", "(2+3)*4")
         assertEvaluates("2.5", "10 / 4")
         assertEvaluates("2.5", "10 ÷ 4")
@@ -53,6 +54,7 @@ class CalculatorTest {
         assertFalse(Calculator.looksLikeExpression("12"))
         assertFalse(Calculator.looksLikeExpression("5 km en kg"))
         assertFalse(Calculator.looksLikeExpression("+"))
+        assertFalse(Calculator.looksLikeExpression("x"))
     }
 
     @Test

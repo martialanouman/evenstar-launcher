@@ -2,11 +2,14 @@ package app.evenstar.launcher.adapter.system
 
 import android.app.SearchManager
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import app.evenstar.domain.common.ExternalActions
+import app.evenstar.launcher.R
 
 class IntentExternalActions(private val context: Context) : ExternalActions {
     override fun webSearch(query: String) {
@@ -24,6 +27,12 @@ class IntentExternalActions(private val context: Context) : ExternalActions {
             // Intent.resolveActivity renverrait le composant explicite sans vérifier qu'il existe.
             .firstOrNull { context.packageManager.resolveActivity(it, 0) != null }
         start(wellbeing ?: Intent(Settings.ACTION_SETTINGS))
+    }
+
+    override fun copyToClipboard(text: String) {
+        val label = context.getString(R.string.app_name)
+        context.getSystemService(ClipboardManager::class.java)
+            .setPrimaryClip(ClipData.newPlainText(label, text))
     }
 
     private fun start(intent: Intent) =

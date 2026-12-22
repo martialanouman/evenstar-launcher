@@ -26,6 +26,8 @@ import app.evenstar.domain.safety.CrashLoopDetector
 import app.evenstar.domain.search.AppSearchProvider
 import app.evenstar.domain.search.Search
 import app.evenstar.domain.search.WebSearchProvider
+import app.evenstar.domain.search.calc.CalcSearchProvider
+import app.evenstar.domain.search.convert.ConversionSearchProvider
 import app.evenstar.domain.settings.SettingsStore
 import app.evenstar.domain.usage.LaunchEventStore
 import app.evenstar.domain.usage.PurgeOldLaunchEvents
@@ -84,7 +86,14 @@ class AppContainer(context: Context) {
     private val cleanUpUninstalledApp =
         CleanUpUninstalledApp(PackageCleaner(launchEvents::deleteFor), favorites)
     val buildDrawerSections = BuildDrawerSections()
-    val search = Search(listOf(AppSearchProvider(appCatalog), WebSearchProvider))
+    val search = Search(
+        listOf(
+            CalcSearchProvider,
+            ConversionSearchProvider,
+            AppSearchProvider(appCatalog),
+            WebSearchProvider
+        )
+    )
     val appShortcuts: AppShortcuts = LauncherAppsShortcuts(context)
     val buildLongPressMenu =
         BuildLongPressMenu(appShortcuts, RoleManagerHomeRole(context), favorites)

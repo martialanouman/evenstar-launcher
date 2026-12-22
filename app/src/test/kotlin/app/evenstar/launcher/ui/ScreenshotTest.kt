@@ -32,9 +32,11 @@ import app.evenstar.domain.home.HomeInput
 import app.evenstar.domain.home.SortAndSizeFavorites
 import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
 import app.evenstar.domain.search.AppResult
+import app.evenstar.domain.search.ConversionResult
 import app.evenstar.domain.search.SearchSection
 import app.evenstar.domain.search.SectionResults
 import app.evenstar.domain.search.WebResult
+import app.evenstar.domain.search.convert.UnitConverter
 import app.evenstar.domain.settings.Accent
 import app.evenstar.domain.settings.Settings
 import app.evenstar.domain.settings.WallpaperMode
@@ -136,6 +138,32 @@ class ScreenshotTest {
                 listOf(
                     SectionResults(SearchSection.APPS, results),
                     SectionResults(SearchSection.WEB, listOf(WebResult("ca")))
+                ),
+                {},
+                {},
+                {}
+            )
+        )
+    }
+
+    /** « 50 € » : conversion en FCFA au format français, en tête, puis le web. */
+    @Test
+    @Config(qualifiers = "w390dp-h844dp$DEVICE")
+    fun conversion() = capture("drawer_390x844_conversion", act = {
+        compose.onNode(hasSetTextAction()).performTextInput("50 €")
+    }) {
+        DrawerScreen(
+            sampleDrawer,
+            onAppClick = {},
+            onClose = {},
+            onLongPress = {},
+            search = DrawerSearch(
+                listOf(
+                    SectionResults(
+                        SearchSection.CALC,
+                        listOf(ConversionResult(UnitConverter.parse("50 €")!!))
+                    ),
+                    SectionResults(SearchSection.WEB, listOf(WebResult("50 €")))
                 ),
                 {},
                 {},
