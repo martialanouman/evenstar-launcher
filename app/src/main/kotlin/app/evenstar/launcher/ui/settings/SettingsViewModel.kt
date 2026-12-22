@@ -115,6 +115,9 @@ class SettingsViewModel(
 
     fun onOpenAppDetails() = externalActions.openAppDetails()
 
+    fun onOpenAccessibility() =
+        externalActions.openSystemSetting(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+
     fun onSystemSettingsOptIn(enabled: Boolean) = update { it.copy(systemSettingsOptIn = enabled) }
 
     val pause: StateFlow<PauseSettingsState> =

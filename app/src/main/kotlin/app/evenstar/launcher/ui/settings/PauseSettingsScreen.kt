@@ -1,8 +1,10 @@
 package app.evenstar.launcher.ui.settings
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import android.provider.Settings.Secure
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.annotation.StringRes
@@ -30,6 +32,7 @@ import app.evenstar.domain.common.EvenstarRules
 import app.evenstar.domain.pause.PauseSchedule
 import app.evenstar.domain.settings.Settings
 import app.evenstar.launcher.R
+import app.evenstar.launcher.adapter.pause.PauseAccessibilityService
 import app.evenstar.launcher.ui.theme.EvenstarDimens
 import app.evenstar.launcher.ui.theme.EvenstarIcons
 
@@ -96,6 +99,7 @@ internal fun PauseSettingsPage(
             }) { SegmentText(label) }
         }
     }
+    PauseEverywhere(actions.onOpenAccessibility)
     Caption(R.string.pause_apps)
     // Sans notifications, pas de rappel de fin : on le demande en activant une app, jamais
     // pendant une pause.
@@ -123,6 +127,42 @@ internal fun PauseSettingsPage(
             if (it && !notificationsAllowed) request.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
+}
+
+/** Opt-in « Pause partout » : expliqué ici, activé dans les réglages Android. */
+@Composable
+private fun PauseEverywhere(onOpenAccessibility: () -> Unit) {
+    val context = LocalContext.current
+    var enabled by remember { mutableStateOf(pauseEverywhereEnabled(context)) }
+    // One UI peut couper le service : l'état se relit à chaque retour sur la page.
+    LifecycleResumeEffect(Unit) {
+        enabled = pauseEverywhereEnabled(context)
+        onPauseOrDispose {}
+    }
+    Caption(R.string.pause_everywhere)
+    Text(
+        stringResource(R.string.pause_everywhere_intro),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontSize = EvenstarDimens.CaptionSize
+    )
+    LinkRow(
+        stringResource(R.string.pause_everywhere_service),
+        stringResource(
+            if (enabled) R.string.pause_everywhere_on else R.string.pause_everywhere_off
+        ),
+        onOpenAccessibility,
+        divider = false,
+        icon = EvenstarIcons.ExternalLink
+    )
+}
+
+private fun pauseEverywhereEnabled(context: Context): Boolean {
+    val service = ComponentName(context, PauseAccessibilityService::class.java)
+    val enabled = Secure.getString(
+        context.contentResolver,
+        Secure.ENABLED_ACCESSIBILITY_SERVICES
+    ).orEmpty()
+    return enabled.split(':').any { ComponentName.unflattenFromString(it) == service }
 }
 
 private fun notificationsAllowed(context: Context) =

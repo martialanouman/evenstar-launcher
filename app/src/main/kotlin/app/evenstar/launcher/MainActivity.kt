@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.evenstar.domain.apps.LaunchOrigin
 import app.evenstar.domain.settings.Settings
 import app.evenstar.domain.settings.ThemeMode
 import app.evenstar.domain.settings.WallpaperMode
@@ -159,6 +160,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         safeMode = container.crashLoopDetector.shouldEnterSafeMode()
         PauseReminderReceiver.dismissFrom(this, intent)
+        showPendingPause()
         enableEdgeToEdge()
         setContent {
             val loaded by settingsViewModel.settings.collectAsStateWithLifecycle()
@@ -313,7 +315,8 @@ class MainActivity : ComponentActivity() {
             onSystemSettingsOptIn = settingsViewModel::onSystemSettingsOptIn,
             onPauseApp = settingsViewModel::onPauseApp,
             onPauseDelay = settingsViewModel::onPauseDelay,
-            onPauseSchedule = settingsViewModel::onPauseSchedule
+            onPauseSchedule = settingsViewModel::onPauseSchedule,
+            onOpenAccessibility = settingsViewModel::onOpenAccessibility
         )
     }
 
@@ -351,6 +354,18 @@ class MainActivity : ComponentActivity() {
         PauseReminderReceiver.dismissFrom(this, intent)
         homeViewModel.onCloseOverlay()
         longPressViewModel.onDismiss()
+        showPendingPause()
+    }
+
+    /** « Pause partout » : une app sous pause vient de s'ouvrir hors d'Evenstar. */
+    private fun showPendingPause() {
+        val interception = container.pauseOverlay.take() ?: return
+        // Le plus souvent depuis une notification ; renoncer laisse sur l'accueil.
+        pauseViewModel.onPauseRequired(
+            interception.key,
+            LaunchOrigin.NOTIFICATION,
+            interception.delay
+        )
     }
 
     private fun simulateCrash(): Unit = error("Plantage simulé depuis le menu développeur")
