@@ -39,6 +39,10 @@ import app.evenstar.launcher.ui.home.wallpaperSupportsDarkText
 import app.evenstar.launcher.ui.longpress.LongPressActions
 import app.evenstar.launcher.ui.longpress.LongPressSheet
 import app.evenstar.launcher.ui.longpress.LongPressViewModel
+import app.evenstar.launcher.ui.pause.PauseActions
+import app.evenstar.launcher.ui.pause.PauseOverlay
+import app.evenstar.launcher.ui.pause.PauseRequester
+import app.evenstar.launcher.ui.pause.PauseViewModel
 import app.evenstar.launcher.ui.safety.SafeModeScreen
 import app.evenstar.launcher.ui.search.SearchViewModel
 import app.evenstar.launcher.ui.settings.SettingsActions
@@ -61,7 +65,8 @@ class MainActivity : ComponentActivity() {
                     container.appCatalog,
                     container.launchApp,
                     container.addFavorite,
-                    container.removeFavorite
+                    container.removeFavorite,
+                    pauseRequester
                 )
             }
         }
@@ -77,7 +82,8 @@ class MainActivity : ComponentActivity() {
                     container.launchApp,
                     container.addFavorite,
                     container.removeFavorite,
-                    container.buildDrawerSections
+                    container.buildDrawerSections,
+                    pauseRequester
                 )
             }
         }
@@ -90,7 +96,8 @@ class MainActivity : ComponentActivity() {
                     container.search,
                     container.launchApp,
                     container.externalActions,
-                    container.recordSearch
+                    container.recordSearch,
+                    pauseRequester
                 )
             }
         }
@@ -119,10 +126,30 @@ class MainActivity : ComponentActivity() {
                     container.externalActions,
                     container.keywords,
                     container.setSearchHistoryEnabled,
-                    container.contacts
+                    container.contacts,
+                    container.appCatalog,
+                    container.pauseRules,
+                    container.pauseCounters
                 )
             }
         }
+    }
+
+    private val pauseViewModel: PauseViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                PauseViewModel(
+                    container.appCatalog,
+                    container.pauseCounters,
+                    container.completePause,
+                    container.launchApp
+                )
+            }
+        }
+    }
+
+    private val pauseRequester = PauseRequester { key, origin, delay ->
+        pauseViewModel.onPauseRequired(key, origin, delay)
     }
 
     private var safeMode by mutableStateOf(false)
@@ -207,6 +234,7 @@ class MainActivity : ComponentActivity() {
                         val keywords by settingsViewModel.keywords.collectAsStateWithLifecycle()
                         val contactsAccess by
                             settingsViewModel.contactsAccess.collectAsStateWithLifecycle()
+                        val pause by settingsViewModel.pause.collectAsStateWithLifecycle()
                         SettingsSheet(
                             settings,
                             dark,
@@ -214,11 +242,14 @@ class MainActivity : ComponentActivity() {
                             settingsActions,
                             keywords,
                             it.page,
-                            contactsAccess
+                            contactsAccess,
+                            pause
                         )
                     }
                     val longPress by longPressViewModel.state.collectAsStateWithLifecycle()
                     longPress?.let { LongPressSheet(it, longPressActions) }
+                    val pause by pauseViewModel.state.collectAsStateWithLifecycle()
+                    pause?.let { PauseOverlay(it, pauseActions) }
                     pendingRemoval?.let {
                         UndoToast(
                             it.label,
@@ -277,7 +308,20 @@ class MainActivity : ComponentActivity() {
             onContactsExplained = settingsViewModel::onContactsExplained,
             onContactsPermission = settingsViewModel::onContactsPermission,
             onOpenAppDetails = settingsViewModel::onOpenAppDetails,
-            onSystemSettingsOptIn = settingsViewModel::onSystemSettingsOptIn
+            onSystemSettingsOptIn = settingsViewModel::onSystemSettingsOptIn,
+            onPauseApp = settingsViewModel::onPauseApp,
+            onPauseDelay = settingsViewModel::onPauseDelay,
+            onPauseSchedule = settingsViewModel::onPauseSchedule
+        )
+    }
+
+    private val pauseActions by lazy {
+        PauseActions(
+            onContinue = pauseViewModel::onContinue,
+            onIntention = pauseViewModel::onIntention,
+            onDuration = pauseViewModel::onDuration,
+            onOpen = pauseViewModel::onOpen,
+            onGiveUp = pauseViewModel::onGiveUp
         )
     }
 

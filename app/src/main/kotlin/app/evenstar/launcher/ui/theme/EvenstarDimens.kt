@@ -130,4 +130,27 @@ object EvenstarDimens {
     val TextSampleLarge = 21.sp
     val ChevronIcon = 20.dp
     val WideButton = 50.dp
+
+    // Pause consciente (prototype).
+    val PauseHorizontal = 28.dp
+    val PauseIntentionTop = 88.dp
+    val BreathBox = 240.dp
+    val BreathCircle = 160.dp
+    val BreathBorder = 2.dp
+    const val BREATH_MIN_SCALE = 0.75f
+    val BreathNumberSize = 56.sp
+    val BreathWordSize = 14.sp
+    val BreathWordSpacing = 2.sp
+    val PauseTitleSize = 32.sp
+    val PauseTitleSpacing = (-0.8).sp
+    val PauseTitleLineHeight = 37.sp
+    val PauseTextSize = 15.sp
+    val PauseTextWidth = 290.dp
+    val PauseButton = 52.dp
+    val PauseButtonWidth = 300.dp
+    val PauseGap = 12.dp
+    val PauseSectionGap = 28.dp
+    val StatCorner = 18.dp
+    val StatPadding = 14.dp
+    val StatNumberSize = 30.sp
 }

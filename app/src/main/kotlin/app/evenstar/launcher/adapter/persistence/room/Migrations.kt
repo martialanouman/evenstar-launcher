@@ -64,6 +64,26 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
+/** v4 : règles et issues de la pause consciente. */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `pause_rule` (`active` INTEGER NOT NULL, " +
+                "`package` TEXT NOT NULL, `activity` TEXT NOT NULL, `profile` TEXT NOT NULL, " +
+                "PRIMARY KEY(`package`, `activity`, `profile`))"
+        )
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `pause_event` (`at` INTEGER NOT NULL, " +
+                "`outcome` TEXT NOT NULL, `intention` TEXT, `duration_minutes` INTEGER, " +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `package` TEXT NOT NULL, " +
+                "`activity` TEXT NOT NULL, `profile` TEXT NOT NULL)"
+        )
+        connection.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_pause_event_at` ON `pause_event` (`at`)"
+        )
+    }
+}
+
 /** À la création d'une base neuve, le profil par défaut et les mots-clés existent déjà. */
 val SEED_ON_CREATE = object : RoomDatabase.Callback() {
     override suspend fun onCreate(connection: SQLiteConnection) {

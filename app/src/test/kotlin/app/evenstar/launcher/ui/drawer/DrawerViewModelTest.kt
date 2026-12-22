@@ -11,10 +11,12 @@ import app.evenstar.domain.fakes.FakeClock
 import app.evenstar.domain.fakes.InMemoryFavoriteStore
 import app.evenstar.domain.fakes.InMemoryLaunchEventStore
 import app.evenstar.domain.fakes.RecordingAppLauncher
+import app.evenstar.domain.fakes.noPauseGate
 import app.evenstar.domain.favorites.AddFavorite
 import app.evenstar.domain.favorites.RemoveFavorite
 import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
 import app.evenstar.domain.usage.LaunchEvent
+import app.evenstar.launcher.ui.pause.PauseRequester
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -44,10 +46,11 @@ class DrawerViewModelTest {
             catalog,
             store,
             favorites,
-            LaunchApp(launcher, store, clock),
+            LaunchApp(launcher, store, noPauseGate(clock), clock),
             AddFavorite(favorites, clock),
             removeFavorite,
-            BuildDrawerSections()
+            BuildDrawerSections(),
+            PauseRequester { _, _, _ -> }
         )
     }
 

@@ -12,6 +12,7 @@ import app.evenstar.domain.fakes.InMemorySearchHistoryStore
 import app.evenstar.domain.fakes.InMemorySettingsStore
 import app.evenstar.domain.fakes.RecordingAppLauncher
 import app.evenstar.domain.fakes.RecordingExternalActions
+import app.evenstar.domain.fakes.noPauseGate
 import app.evenstar.domain.search.AppSearchProvider
 import app.evenstar.domain.search.ContactResult
 import app.evenstar.domain.search.HistoryResult
@@ -26,6 +27,7 @@ import app.evenstar.domain.search.history.HistorySearchProvider
 import app.evenstar.domain.search.history.RecordSearch
 import app.evenstar.domain.search.keywords.Keyword
 import app.evenstar.domain.search.settings.SystemSettingEntry
+import app.evenstar.launcher.ui.pause.PauseRequester
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -57,9 +59,15 @@ class SearchViewModelTest {
                 ),
                 Duration.ZERO
             ),
-            LaunchApp(launcher, InMemoryLaunchEventStore(), FakeClock(Instant.EPOCH)),
+            LaunchApp(
+                launcher,
+                InMemoryLaunchEventStore(),
+                noPauseGate(FakeClock(Instant.EPOCH)),
+                FakeClock(Instant.EPOCH)
+            ),
             external,
-            RecordSearch(history, InMemorySettingsStore(), FakeClock(Instant.EPOCH))
+            RecordSearch(history, InMemorySettingsStore(), FakeClock(Instant.EPOCH)),
+            PauseRequester { _, _, _ -> }
         )
     }
 

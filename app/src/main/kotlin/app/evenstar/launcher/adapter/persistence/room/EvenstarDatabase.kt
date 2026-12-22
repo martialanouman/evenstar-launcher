@@ -12,9 +12,11 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
         FavoriteEntity::class,
         FavoriteProfileEntity::class,
         KeywordEntity::class,
-        SearchHistoryEntity::class
+        SearchHistoryEntity::class,
+        PauseRuleEntity::class,
+        PauseEventEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class EvenstarDatabase : RoomDatabase() {
@@ -24,13 +26,15 @@ abstract class EvenstarDatabase : RoomDatabase() {
 
     abstract fun searchDao(): SearchDao
 
+    abstract fun pauseDao(): PauseDao
+
     companion object {
         fun build(context: Context): EvenstarDatabase =
             Room.databaseBuilder<EvenstarDatabase>(context, "evenstar.db").evenstar().build()
 
         /** Réglages communs à l'app et aux tests. */
         fun RoomDatabase.Builder<EvenstarDatabase>.evenstar() = setDriver(AndroidSQLiteDriver())
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .addCallback(SEED_ON_CREATE)
     }
 }

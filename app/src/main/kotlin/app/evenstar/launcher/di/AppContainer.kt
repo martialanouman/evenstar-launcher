@@ -22,6 +22,11 @@ import app.evenstar.domain.favorites.AddFavorite
 import app.evenstar.domain.favorites.FavoriteStore
 import app.evenstar.domain.favorites.RemoveFavorite
 import app.evenstar.domain.home.ObserveHomeLayout
+import app.evenstar.domain.pause.CompletePause
+import app.evenstar.domain.pause.PauseCounters
+import app.evenstar.domain.pause.PauseEventStore
+import app.evenstar.domain.pause.PauseGate
+import app.evenstar.domain.pause.PauseRuleStore
 import app.evenstar.domain.safety.CrashLoopDetector
 import app.evenstar.domain.search.AppSearchProvider
 import app.evenstar.domain.search.Search
@@ -45,6 +50,8 @@ import app.evenstar.launcher.adapter.persistence.room.EvenstarDatabase
 import app.evenstar.launcher.adapter.persistence.room.RoomFavoriteStore
 import app.evenstar.launcher.adapter.persistence.room.RoomKeywordStore
 import app.evenstar.launcher.adapter.persistence.room.RoomLaunchEventStore
+import app.evenstar.launcher.adapter.persistence.room.RoomPauseEventStore
+import app.evenstar.launcher.adapter.persistence.room.RoomPauseRuleStore
 import app.evenstar.launcher.adapter.persistence.room.RoomSearchHistoryStore
 import app.evenstar.launcher.adapter.safety.SharedPrefsCrashLog
 import app.evenstar.launcher.adapter.system.AndroidSettingsCatalog
@@ -74,7 +81,6 @@ class AppContainer(context: Context) {
     private val packageEvents: PackageEvents = launcherAppsCatalog
     val appLauncher: AppLauncher = LauncherAppsLauncher(context)
     val launchEvents: LaunchEventStore = RoomLaunchEventStore(db.launchEventDao())
-    val launchApp = LaunchApp(appLauncher, launchEvents, clock)
     val purgeOldLaunchEvents = PurgeOldLaunchEvents(launchEvents, clock)
     val favorites: FavoriteStore = RoomFavoriteStore(db.favoriteDao())
     val addFavorite = AddFavorite(favorites, clock)
@@ -87,6 +93,17 @@ class AppContainer(context: Context) {
             corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
         ) { context.preferencesDataStoreFile(SETTINGS_FILE) }
     )
+    val pauseRules: PauseRuleStore = RoomPauseRuleStore(db.pauseDao())
+    private val pauseEvents: PauseEventStore = RoomPauseEventStore(db.pauseDao())
+    val launchApp =
+        LaunchApp(
+            appLauncher,
+            launchEvents,
+            PauseGate(pauseRules, pauseEvents, settings, clock),
+            clock
+        )
+    val pauseCounters = PauseCounters(pauseEvents, clock)
+    val completePause = CompletePause(pauseEvents, clock)
     val externalActions: ExternalActions = IntentExternalActions(context)
     val observeHomeLayout = ObserveHomeLayout(
         appCatalog,
@@ -97,7 +114,12 @@ class AppContainer(context: Context) {
         DefaultDockResolver(context)
     )
     private val cleanUpUninstalledApp =
-        CleanUpUninstalledApp(PackageCleaner(launchEvents::deleteFor), favorites)
+        CleanUpUninstalledApp(
+            PackageCleaner(launchEvents::deleteFor),
+            favorites,
+            pauseRules,
+            pauseEvents
+        )
     val buildDrawerSections = BuildDrawerSections()
     val keywords: KeywordStore = RoomKeywordStore(db.searchDao())
     private val searchHistory: SearchHistoryStore = RoomSearchHistoryStore(db.searchDao())

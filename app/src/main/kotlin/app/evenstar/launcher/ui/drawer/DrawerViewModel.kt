@@ -15,6 +15,8 @@ import app.evenstar.domain.favorites.RemoveFavorite
 import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
 import app.evenstar.domain.usage.LaunchEventStore
 import app.evenstar.launcher.ui.WhileUiSubscribed
+import app.evenstar.launcher.ui.pause.PauseRequester
+import app.evenstar.launcher.ui.pause.orPause
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -29,7 +31,8 @@ class DrawerViewModel(
     private val launchApp: LaunchApp,
     private val addFavorite: AddFavorite,
     private val removeFavorite: RemoveFavorite,
-    private val buildSections: BuildDrawerSections
+    private val buildSections: BuildDrawerSections,
+    private val pause: PauseRequester
 ) : ViewModel() {
     val state: StateFlow<DrawerUiState> = combine(
         catalog.apps,
@@ -48,7 +51,7 @@ class DrawerViewModel(
     )
 
     fun onAppClick(key: AppKey) {
-        viewModelScope.launch { launchApp(key, LaunchOrigin.DRAWER) }
+        viewModelScope.launch { launchApp.orPause(key, LaunchOrigin.DRAWER, pause) }
     }
 
     fun onToggleFavorite(key: AppKey) {

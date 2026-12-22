@@ -16,6 +16,8 @@ import app.evenstar.domain.home.ObserveHomeLayout
 import app.evenstar.domain.home.SizedFavorite
 import app.evenstar.domain.usage.PurgeOldLaunchEvents
 import app.evenstar.launcher.ui.WhileUiSubscribed
+import app.evenstar.launcher.ui.pause.PauseRequester
+import app.evenstar.launcher.ui.pause.orPause
 import app.evenstar.launcher.ui.settings.SettingsPage
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
@@ -44,7 +46,8 @@ class HomeViewModel(
     catalog: AppCatalog,
     private val launchApp: LaunchApp,
     private val addFavorite: AddFavorite,
-    private val removeFavorite: RemoveFavorite
+    private val removeFavorite: RemoveFavorite,
+    private val pause: PauseRequester
 ) : ViewModel() {
     private val favoritesHeightDp = MutableStateFlow(0f)
     private val fontScale = MutableStateFlow(1f)
@@ -113,7 +116,7 @@ class HomeViewModel(
     fun onUndoRemove() = removeFavorite.undo()
 
     private fun launch(key: AppKey, origin: LaunchOrigin) {
-        viewModelScope.launch { launchApp(key, origin) }
+        viewModelScope.launch { launchApp.orPause(key, origin, pause) }
     }
 
     private fun uiState(time: LocalTime, layout: HomeLayout, pending: AppKey?) = HomeUiState(

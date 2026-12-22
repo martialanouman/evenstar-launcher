@@ -27,6 +27,11 @@ object EvenstarRules {
     val BREATH_IN: Duration = Duration.ofSeconds(4)
     val BREATH_OUT: Duration = Duration.ofSeconds(4)
     val PAUSE_DURATIONS_MIN: List<Int> = listOf(5, 10, 20)
+
+    /** Délais de base proposés (secondes) ; 5 par défaut. */
+    val PAUSE_BASE_DELAYS_S: List<Int> = listOf(3, 5, 10)
+    val PAUSE_EVENING_START: LocalTime = LocalTime.of(20, 0)
+    val PAUSE_EVENING_END: LocalTime = LocalTime.of(7, 0)
     val EUR_TO_XOF: BigDecimal = BigDecimal("655.957")
     val SEARCH_DEBOUNCE: Duration = Duration.ofMillis(30)
     const val SEARCH_HISTORY_SIZE = 5

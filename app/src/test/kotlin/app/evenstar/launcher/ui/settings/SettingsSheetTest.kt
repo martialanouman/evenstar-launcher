@@ -11,6 +11,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import app.evenstar.domain.apps.InstalledApp
+import app.evenstar.domain.common.AppKey
+import app.evenstar.domain.common.UserProfileKind
+import app.evenstar.domain.pause.PauseSchedule
 import app.evenstar.domain.settings.Accent
 import app.evenstar.domain.settings.Settings
 import app.evenstar.domain.settings.ThemeMode
@@ -33,7 +37,8 @@ class SettingsSheetTest {
     private fun show(
         settings: Settings = Settings(),
         page: SettingsPage? = null,
-        contactsAccess: ContactsAccess = ContactsAccess.NONE
+        contactsAccess: ContactsAccess = ContactsAccess.NONE,
+        pause: PauseSettingsState = PauseSettingsState()
     ) = compose.setContent {
         EvenstarTheme(dark = true) {
             Box(Modifier.fillMaxSize()) {
@@ -55,10 +60,14 @@ class SettingsSheetTest {
                         onContactsOptIn = { events += "contacts $it" },
                         onContactsExplained = { events += "explained" },
                         onOpenAppDetails = { events += "app details" },
-                        onSystemSettingsOptIn = { events += "settings $it" }
+                        onSystemSettingsOptIn = { events += "settings $it" },
+                        onPauseApp = { key, on -> events += "pause ${key.packageName} $on" },
+                        onPauseDelay = { events += "delay $it" },
+                        onPauseSchedule = { events += it }
                     ),
                     page = page,
-                    contactsAccess = contactsAccess
+                    contactsAccess = contactsAccess,
+                    pause = pause
                 )
             }
         }
@@ -163,4 +172,37 @@ class SettingsSheetTest {
 
         assertEquals(listOf("app details"), events)
     }
+
+    @Test
+    fun `pause row sums up paused apps and delay`() {
+        show(
+            pause = PauseSettingsState(
+                listOf(PauseAppChoice(youtube, true), PauseAppChoice(agenda, false))
+            )
+        )
+
+        compose.onNodeWithText("YouTube · 5 s").performScrollTo().performClick()
+
+        assertEquals(listOf(SettingsPage.PAUSE), events)
+    }
+
+    @Test
+    fun `pause page switches apps, delay and schedule`() {
+        show(
+            page = SettingsPage.PAUSE,
+            pause = PauseSettingsState(listOf(PauseAppChoice(agenda, false)), gaveUpThisWeek = 4)
+        )
+
+        compose.onNodeWithText("4").assertExists()
+        compose.onNodeWithContentDescription("10 s").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Soirée 20:00–07:00").performScrollTo().performClick()
+        compose.onNodeWithText("Agenda").performScrollTo().performClick()
+
+        assertEquals(listOf("delay 10", PauseSchedule.EVENING, "pause pkg.agenda true"), events)
+    }
+
+    private val youtube =
+        InstalledApp(AppKey("pkg.youtube", "Main", UserProfileKind.PERSONAL), "YouTube")
+    private val agenda =
+        InstalledApp(AppKey("pkg.agenda", "Main", UserProfileKind.PERSONAL), "Agenda")
 }

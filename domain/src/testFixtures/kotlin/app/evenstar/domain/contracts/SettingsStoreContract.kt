@@ -1,5 +1,6 @@
 package app.evenstar.domain.contracts
 
+import app.evenstar.domain.pause.PauseSchedule
 import app.evenstar.domain.settings.Accent
 import app.evenstar.domain.settings.Settings
 import app.evenstar.domain.settings.SettingsStore
@@ -29,7 +30,9 @@ abstract class SettingsStoreContract {
             accent = Accent.SKY,
             wallpaper = WallpaperMode.LIVING,
             textScale = 1.1f,
-            dockEnabled = false
+            dockEnabled = false,
+            pauseBaseDelaySeconds = 10,
+            pauseSchedule = PauseSchedule.EVENING
         )
 
         store.update { changed }

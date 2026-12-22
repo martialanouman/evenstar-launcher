@@ -141,4 +141,44 @@
     <string name="system_setting_printing">Impression</string>
     <string name="system_setting_about">À propos du téléphone</string>
     <string name="system_setting_all">Paramètres</string>
+
+    <!-- Pause consciente -->
+    <string name="pause_breathe_in">INSPIRE</string>
+    <string name="pause_breathe_out">EXPIRE</string>
+    <string name="pause_ready">PRÊT</string>
+    <string name="pause_opening">Tu ouvres %1$s.</string>
+    <string name="pause_opening_first">1ʳᵉ ouverture aujourd\'hui</string>
+    <string name="pause_opening_nth">%1$dᵉ ouverture aujourd\'hui</string>
+    <string name="pause_gave_up_none">Aucun renoncement cette semaine.</string>
+    <string name="pause_gave_up">Tu as renoncé %1$d fois cette semaine.</string>
+    <string name="pause_continue_in">Continuer dans %1$d</string>
+    <string name="pause_continue">Continuer</string>
+    <string name="pause_give_up">Plutôt non</string>
+    <string name="pause_why">Pourquoi ouvrir %1$s ?</string>
+    <string name="pause_intention_need">Un besoin précis</string>
+    <string name="pause_intention_relax">Me détendre</string>
+    <string name="pause_intention_bored">Je m\'ennuie</string>
+    <string name="pause_intention_other">Autre</string>
+    <string name="pause_hint_none">Choisis ce qui te ressemble le plus, sans te juger.</string>
+    <string name="pause_hint_need">Parfait. Fais-le, puis ferme.</string>
+    <string name="pause_hint_relax">Garde un œil sur le temps choisi.</string>
+    <string name="pause_hint_bored">L\'ennui passe souvent en quelques minutes.</string>
+    <string name="pause_hint_other">Note-le mentalement : tu verras si ça revient.</string>
+    <string name="pause_how_long">Combien de temps ?</string>
+    <string name="pause_minutes">%1$d min</string>
+    <string name="pause_choose_intention">Choisis une intention</string>
+    <string name="pause_open_for">Ouvrir pour %1$d min</string>
+    <string name="pause_section">Pause consciente</string>
+    <string name="pause_summary">%1$s · %2$d s</string>
+    <string name="pause_summary_none">Aucune app</string>
+    <string name="pause_intro">Une respiration avant les apps qui t\'aspirent, quand tu les ouvres depuis Evenstar.</string>
+    <string name="pause_gave_up_week">renoncements cette semaine</string>
+    <string name="pause_opened_today">ouvertures aujourd\'hui</string>
+    <string name="pause_base_delay">Délai de base</string>
+    <string name="pause_base_delay_summary">+2 s par ouverture déjà faite aujourd\'hui, 30 s au plus.</string>
+    <string name="pause_seconds">%1$d s</string>
+    <string name="pause_when">Quand</string>
+    <string name="pause_always">Toujours</string>
+    <string name="pause_evening">Soirée %1$s–%2$s</string>
+    <string name="pause_apps">Apps concernées</string>
 </resources>

@@ -1,5 +1,7 @@
 package app.evenstar.domain.settings
 
+import app.evenstar.domain.pause.PauseSchedule
+
 enum class ThemeMode { SYSTEM, DARK, LIGHT }
 
 /** Ambre, Menthe, Corail, Ciel : les 4 accents du prototype. */
@@ -21,5 +23,8 @@ data class Settings(
     val dockEnabled: Boolean = true,
     val historyEnabled: Boolean = true,
     val contactsOptIn: Boolean = false,
-    val systemSettingsOptIn: Boolean = false
+    val systemSettingsOptIn: Boolean = false,
+    /** Une des valeurs de `EvenstarRules.PAUSE_BASE_DELAYS_S`. */
+    val pauseBaseDelaySeconds: Int = 5,
+    val pauseSchedule: PauseSchedule = PauseSchedule.ALWAYS
 )
