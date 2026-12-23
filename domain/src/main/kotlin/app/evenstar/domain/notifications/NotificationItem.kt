@@ -17,5 +17,10 @@ data class NotificationItem(
     val category: String?,
     val isConversation: Boolean,
     val importanceHigh: Boolean,
-    val canReply: Boolean
+    val canReply: Boolean,
+    /** Derniers messages de la conversation, du plus ancien au plus récent ; vide hors messagerie. */
+    val messages: List<ConversationMessage> = emptyList()
 )
+
+/** [sender] null : message de l'utilisateur. */
+data class ConversationMessage(val sender: String?, val text: String)

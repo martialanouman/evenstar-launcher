@@ -2,6 +2,9 @@ package app.evenstar.launcher.adapter.notifications
 
 import android.app.Notification
 import android.service.notification.StatusBarNotification
+import androidx.core.app.NotificationCompat
+import app.evenstar.domain.common.EvenstarRules
+import app.evenstar.domain.notifications.ConversationMessage
 import app.evenstar.domain.notifications.NotificationItem
 import app.evenstar.launcher.adapter.system.profileKind
 import java.time.Instant
@@ -34,7 +37,23 @@ object NotificationMapper {
             notification.category,
             conversation,
             importanceHigh,
-            notification.actions.orEmpty().any { !it.remoteInputs.isNullOrEmpty() }
+            replyAction(notification) != null,
+            messages(notification)
         )
     }
+
+    /** Fin de la conversation (MessagingStyle) ; l'expéditeur de l'utilisateur devient null. */
+    private fun messages(notification: Notification): List<ConversationMessage> {
+        val style = NotificationCompat.MessagingStyle
+            .extractMessagingStyleFromNotification(notification) ?: return emptyList()
+        val me = style.user.name?.toString()
+        return style.messages.takeLast(EvenstarRules.QUICK_REPLY_MESSAGES).map {
+            val sender = it.person?.name?.toString()?.takeUnless { name -> name == me }
+            ConversationMessage(sender, it.text?.toString().orEmpty())
+        }
+    }
+
+    /** L'action « Répondre » : celle qui attend du texte. */
+    fun replyAction(notification: Notification): Notification.Action? =
+        notification.actions.orEmpty().firstOrNull { !it.remoteInputs.isNullOrEmpty() }
 }

@@ -16,11 +16,13 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -35,12 +37,16 @@ import app.evenstar.launcher.ui.drawer.DrawerViewModel
 import app.evenstar.launcher.ui.home.HomeActions
 import app.evenstar.launcher.ui.home.HomeScreen
 import app.evenstar.launcher.ui.home.HomeViewModel
+import app.evenstar.launcher.ui.home.NoticeToast
 import app.evenstar.launcher.ui.home.Overlay
+import app.evenstar.launcher.ui.home.ReplyStatus
 import app.evenstar.launcher.ui.home.UndoToast
 import app.evenstar.launcher.ui.home.wallpaperSupportsDarkText
 import app.evenstar.launcher.ui.longpress.LongPressActions
 import app.evenstar.launcher.ui.longpress.LongPressSheet
 import app.evenstar.launcher.ui.longpress.LongPressViewModel
+import app.evenstar.launcher.ui.notifications.QuickReplySheet
+import app.evenstar.launcher.ui.notifications.SummarySheet
 import app.evenstar.launcher.ui.pause.PauseActions
 import app.evenstar.launcher.ui.pause.PauseOverlay
 import app.evenstar.launcher.ui.pause.PauseRequester
@@ -53,6 +59,7 @@ import app.evenstar.launcher.ui.settings.SettingsViewModel
 import app.evenstar.launcher.ui.theme.EvenstarDimens
 import app.evenstar.launcher.ui.theme.EvenstarTheme
 import app.evenstar.launcher.ui.wallpaper.EvenstarWallpaper
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     private val container get() = (application as EvenstarApplication).container
@@ -191,6 +198,7 @@ class MainActivity : ComponentActivity() {
                 val home by homeViewModel.state.collectAsStateWithLifecycle()
                 val overlay by homeViewModel.overlay.collectAsStateWithLifecycle()
                 val pendingRemoval by homeViewModel.pendingRemoval.collectAsStateWithLifecycle()
+                val replyStatus by homeViewModel.replyStatus.collectAsStateWithLifecycle()
                 Box {
                     EvenstarWallpaper(
                         settings.wallpaper,
@@ -257,6 +265,42 @@ class MainActivity : ComponentActivity() {
                     longPress?.let { LongPressSheet(it, longPressActions) }
                     val pause by pauseViewModel.state.collectAsStateWithLifecycle()
                     pause?.let { PauseOverlay(it, pauseActions) }
+                    (overlay as? Overlay.Notification)?.let { shown ->
+                        val preview = home.previews[shown.app]
+                        val label = home.favorites.find { it.app.key == shown.app }?.app?.label
+                        if (preview != null && label != null) {
+                            QuickReplySheet(
+                                label,
+                                preview.latest,
+                                failed = replyStatus == ReplyStatus.Failed,
+                                onReply = { homeViewModel.onReply(shown.app, it) },
+                                onOpen = { homeViewModel.onOpenNotification(shown.app) },
+                                onDismiss = homeViewModel::onCloseOverlay
+                            )
+                        }
+                    }
+                    if (overlay == Overlay.NotificationSummary) {
+                        home.summary?.let {
+                            SummarySheet(
+                                it.time,
+                                home.summaryApps,
+                                homeViewModel::onClearSummary,
+                                homeViewModel::onCloseOverlay
+                            )
+                        }
+                    }
+                    (replyStatus as? ReplyStatus.Sent)?.let {
+                        LaunchedEffect(it) {
+                            delay(EvenstarDimens.NOTICE_MILLIS)
+                            homeViewModel.onReplyStatusShown()
+                        }
+                        NoticeToast(
+                            stringResource(R.string.reply_sent, it.to),
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = EvenstarDimens.ToastBottom)
+                        )
+                    }
                     pendingRemoval?.let {
                         UndoToast(
                             it.label,
@@ -283,7 +327,8 @@ class MainActivity : ComponentActivity() {
             onFrequentClick = homeViewModel::onFrequentClick,
             onAddFavorite = homeViewModel::onAddFavorite,
             onLongPress = longPressViewModel::onLongPress,
-            onOpenNotification = homeViewModel::onOpenNotification,
+            onShowNotification = homeViewModel::onShowNotification,
+            onShowSummary = homeViewModel::onShowSummary,
             onDismissNotifications = homeViewModel::onDismissNotifications,
             onSimulateCrash = if (BuildConfig.DEBUG) ::simulateCrash else null
         )

@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
@@ -54,21 +55,10 @@ fun FrequentRow(
             modifier = Modifier.size(EvenstarDimens.TrendingIcon)
         )
         apps.forEach { app ->
-            val line = colors.onBackground.copy(alpha = EvenstarDimens.LINE_ALPHA)
             Row(
                 Modifier
                     .height(EvenstarDimens.ChipHeight)
-                    .drawBehind {
-                        val dash = EvenstarDimens.DashLength.toPx()
-                        drawRoundRect(
-                            line,
-                            cornerRadius = CornerRadius(size.height / 2),
-                            style = Stroke(
-                                EvenstarDimens.DashedBorder.toPx(),
-                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))
-                            )
-                        )
-                    },
+                    .dashedPill(colors.onBackground.copy(alpha = EvenstarDimens.LINE_ALPHA)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -95,4 +85,17 @@ fun FrequentRow(
             }
         }
     }
+}
+
+/** Contour en tirets des pastilles de l'accueil : apps fréquentes, résumé. */
+fun Modifier.dashedPill(line: Color) = drawBehind {
+    val dash = EvenstarDimens.DashLength.toPx()
+    drawRoundRect(
+        line,
+        cornerRadius = CornerRadius(size.height / 2),
+        style = Stroke(
+            EvenstarDimens.DashedBorder.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))
+        )
+    )
 }

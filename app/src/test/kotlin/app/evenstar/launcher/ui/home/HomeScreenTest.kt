@@ -16,6 +16,7 @@ import app.evenstar.domain.home.DockRole
 import app.evenstar.domain.home.SizedFavorite
 import app.evenstar.domain.notifications.NotificationItem
 import app.evenstar.domain.notifications.NotificationPreview
+import app.evenstar.domain.notifications.SummaryBadge
 import app.evenstar.launcher.ui.theme.EvenstarTheme
 import java.time.Instant
 import java.time.LocalTime
@@ -54,7 +55,8 @@ class HomeScreenTest {
         onFrequentClick = { frequent += it },
         onAddFavorite = { promoted += it },
         onLongPress = { pressed += it.label },
-        onOpenNotification = { notified += "open ${it.packageName}" },
+        onShowNotification = { notified += "show ${it.packageName}" },
+        onShowSummary = { notified += "summary" },
         onDismissNotifications = { notified += "clear ${it.packageName}" }
     )
 
@@ -98,7 +100,7 @@ class HomeScreenTest {
         compose.onNodeWithText("Awa Koné · On se retrouve à 19h ?").performClick()
         compose.onNodeWithContentDescription("Effacer les notifications de WhatsApp").performClick()
 
-        assertEquals(listOf("open pkg.WhatsApp", "clear pkg.WhatsApp"), notified)
+        assertEquals(listOf("show pkg.WhatsApp", "clear pkg.WhatsApp"), notified)
     }
 
     @Test
@@ -115,6 +117,21 @@ class HomeScreenTest {
         show(withPreview(), editing = true)
 
         compose.onNodeWithText("Awa Koné · On se retrouve à 19h ?").assertDoesNotExist()
+    }
+
+    @Test
+    fun `summary chip shows the non urgent count and opens the summary`() {
+        val promo = withPreview().previews.values.single().latest.copy(category = "promo")
+        show(
+            HomeUiState(
+                LocalTime.of(18, 30),
+                summary = SummaryBadge(LocalTime.of(18, 0), listOf(promo, promo))
+            )
+        )
+
+        compose.onNodeWithText("Résumé de 18:00 · 2 non urgentes").performClick()
+
+        assertEquals(listOf("summary"), notified)
     }
 
     @Test

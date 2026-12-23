@@ -11,6 +11,7 @@ class FakeNotificationFeed(items: List<NotificationItem> = emptyList(), connecte
     override val items = MutableStateFlow(items)
     override val connected = MutableStateFlow(connected)
     val opened = mutableListOf<String>()
+    val replies = mutableListOf<Pair<String, String>>()
 
     override fun open(key: String) {
         opened += key
@@ -18,5 +19,11 @@ class FakeNotificationFeed(items: List<NotificationItem> = emptyList(), connecte
 
     override fun dismiss(key: String) {
         items.value = items.value.filterNot { it.key == key }
+    }
+
+    override fun reply(key: String, text: String): Boolean {
+        if (items.value.none { it.key == key && it.canReply }) return false
+        replies += key to text
+        return true
     }
 }

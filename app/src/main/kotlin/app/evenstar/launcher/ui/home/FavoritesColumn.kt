@@ -53,7 +53,7 @@ fun FavoritesColumn(
     onRemove: (AppKey) -> Unit,
     modifier: Modifier = Modifier,
     previews: Map<AppKey, NotificationPreview> = emptyMap(),
-    onOpenNotification: (AppKey) -> Unit = {},
+    onShowNotification: (AppKey) -> Unit = {},
     onDismissNotifications: (AppKey) -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
@@ -114,7 +114,7 @@ fun FavoritesColumn(
                             )
                             .wrapContentHeight(Alignment.CenterVertically)
                     )
-                    preview?.let { PreviewLine(it) { onOpenNotification(favorite.app.key) } }
+                    preview?.let { PreviewLine(it) { onShowNotification(favorite.app.key) } }
                 }
                 if (preview != null) {
                     IconButton(onClick = { onDismissNotifications(favorite.app.key) }) {

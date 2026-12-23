@@ -23,6 +23,7 @@ import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.apps.LaunchOrigin
 import app.evenstar.domain.apps.LongPressMenu
 import app.evenstar.domain.common.AppKey
+import app.evenstar.domain.common.EvenstarRules
 import app.evenstar.domain.common.UserProfileKind
 import app.evenstar.domain.drawer.BuildDrawerSections
 import app.evenstar.domain.favorites.Favorite
@@ -31,8 +32,10 @@ import app.evenstar.domain.home.ComputeHomeLayout
 import app.evenstar.domain.home.DockRole
 import app.evenstar.domain.home.HomeInput
 import app.evenstar.domain.home.SortAndSizeFavorites
+import app.evenstar.domain.notifications.ConversationMessage
 import app.evenstar.domain.notifications.NotificationItem
 import app.evenstar.domain.notifications.NotificationPreview
+import app.evenstar.domain.notifications.SummaryBadge
 import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
 import app.evenstar.domain.search.AppResult
 import app.evenstar.domain.search.ContactResult
@@ -59,6 +62,7 @@ import app.evenstar.launcher.ui.home.HomeUiState
 import app.evenstar.launcher.ui.longpress.LongPressActions
 import app.evenstar.launcher.ui.longpress.LongPressSheet
 import app.evenstar.launcher.ui.longpress.LongPressUiState
+import app.evenstar.launcher.ui.notifications.QuickReplySheet
 import app.evenstar.launcher.ui.pause.PauseActions
 import app.evenstar.launcher.ui.pause.PauseOverlay
 import app.evenstar.launcher.ui.pause.PauseStep
@@ -268,6 +272,38 @@ class ScreenshotTest {
 
     @Test
     @Config(qualifiers = "w390dp-h844dp$DEVICE")
+    fun summary() = capture("home_390x844_summary") { Home(previews = true, summary = true) }
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp$DEVICE")
+    fun quickReply() = capture("home_390x844_reply") {
+        Box(Modifier.fillMaxSize()) {
+            Home(previews = true)
+            val whatsapp = AppKey("pkg.WhatsApp", "Main", UserProfileKind.PERSONAL)
+            QuickReplySheet(
+                "WhatsApp",
+                previewsOf(
+                    listOf(
+                        InstalledApp(whatsapp, "WhatsApp"),
+                        InstalledApp(AppKey("pkg.Gmail", "Main", UserProfileKind.PERSONAL), "Gmail")
+                    )
+                ).getValue(whatsapp).latest.copy(
+                    messages = listOf(
+                        ConversationMessage("Awa Koné", "Tu es dispo ce soir ?"),
+                        ConversationMessage(null, "Oui, après le travail"),
+                        ConversationMessage("Awa Koné", "On se retrouve à 19h ?")
+                    )
+                ),
+                failed = false,
+                onReply = {},
+                onOpen = {},
+                onDismiss = {}
+            )
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp$DEVICE")
     fun longPress() = capture("home_390x844_long_press") {
         Box(Modifier.fillMaxSize()) {
             Home()
@@ -438,7 +474,11 @@ class ScreenshotTest {
 
     /** Accueil avec 7 favoris : la capacité suit la hauteur réelle, comme dans l'app. */
     @Composable
-    private fun Home(editing: Boolean = false, previews: Boolean = false) {
+    private fun Home(
+        editing: Boolean = false,
+        previews: Boolean = false,
+        summary: Boolean = false
+    ) {
         var area by remember { mutableStateOf(0f to 1f) }
         val apps = (FAVORITE_USES.keys + DOCK_APPS.values + FREQUENT_USES.keys).map {
             InstalledApp(AppKey("pkg.$it", "Main", UserProfileKind.PERSONAL), it)
@@ -464,7 +504,8 @@ class ScreenshotTest {
                 layout.hiddenFavoriteCount,
                 layout.frequent,
                 layout.dock,
-                if (previews) previewsOf(apps) else emptyMap()
+                if (previews) previewsOf(apps) else emptyMap(),
+                if (summary) summaryOf(apps) else null
             ),
             editing,
             HomeActions(
@@ -480,6 +521,12 @@ class ScreenshotTest {
                 onLongPress = {}
             )
         )
+    }
+
+    /** Le résumé de la maquette : 7 notifications non urgentes. */
+    private fun summaryOf(apps: List<InstalledApp>): SummaryBadge {
+        val promo = previewsOf(apps).values.first().latest.copy(category = "promo")
+        return SummaryBadge(EvenstarRules.SUMMARY_DEFAULT_TIME, List(7) { promo })
     }
 
     /** Les messages de la maquette : 3 de WhatsApp, 1 de Gmail. */
