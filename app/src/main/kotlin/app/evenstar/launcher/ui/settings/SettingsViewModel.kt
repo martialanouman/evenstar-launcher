@@ -3,6 +3,7 @@ package app.evenstar.launcher.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.evenstar.domain.apps.AppCatalog
+import app.evenstar.domain.calendar.CalendarSource
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.ExternalActions
 import app.evenstar.domain.common.FrenchCollation
@@ -39,6 +40,7 @@ class SettingsViewModel(
     private val keywordStore: KeywordStore,
     private val setHistoryEnabled: SetSearchHistoryEnabled,
     private val contacts: ContactsSource,
+    private val calendar: CalendarSource,
     catalog: AppCatalog,
     private val pauseRules: PauseRuleStore,
     pauseCounters: PauseCounters
@@ -46,12 +48,21 @@ class SettingsViewModel(
     private val _contactsAccess = MutableStateFlow(ContactsAccess.NONE)
     val contactsAccess: StateFlow<ContactsAccess> = _contactsAccess.asStateFlow()
 
+    private val _calendarDenied = MutableStateFlow(false)
+
+    /** Android a refusé l'agenda : un lien mène à ses réglages. */
+    val calendarDenied: StateFlow<Boolean> = _calendarDenied.asStateFlow()
+
     init {
         // Autorisation retirée dans Android : l'opt-in retombe et le refus s'affiche.
         viewModelScope.launch {
             if (store.settings.first().contactsOptIn && !granted()) {
                 store.update { it.copy(contactsOptIn = false) }
                 _contactsAccess.value = ContactsAccess.DENIED
+            }
+            if (store.settings.first().calendarOptIn && !calendarGranted()) {
+                store.update { it.copy(calendarOptIn = false) }
+                _calendarDenied.value = true
             }
         }
     }
@@ -113,6 +124,18 @@ class SettingsViewModel(
         }
     }
 
+    /** false : l'autorisation Android manque, l'écran la demande ; rien n'est activé. */
+    fun onCalendarOptIn(enabled: Boolean): Boolean {
+        if (enabled && !calendarGranted()) return false
+        _calendarDenied.value = false
+        update { it.copy(calendarOptIn = enabled) }
+        return true
+    }
+
+    fun onCalendarPermission(granted: Boolean) {
+        if (granted) onCalendarOptIn(true) else _calendarDenied.value = true
+    }
+
     fun onOpenAppDetails() = externalActions.openAppDetails()
 
     fun onNotificationPreviews(enabled: Boolean) = update {
@@ -148,6 +171,8 @@ class SettingsViewModel(
     fun onPauseSchedule(schedule: PauseSchedule) = update { it.copy(pauseSchedule = schedule) }
 
     private fun granted() = contacts.permission() == PermissionStatus.GRANTED
+
+    private fun calendarGranted() = calendar.permission() == PermissionStatus.GRANTED
 
     private fun update(transform: (Settings) -> Settings) {
         viewModelScope.launch { store.update(transform) }

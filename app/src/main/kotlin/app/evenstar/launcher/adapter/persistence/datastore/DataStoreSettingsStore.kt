@@ -29,6 +29,7 @@ class DataStoreSettingsStore(private val store: DataStore<Preferences>) : Settin
                 set(HISTORY_ENABLED, next.historyEnabled)
                 set(CONTACTS_OPT_IN, next.contactsOptIn)
                 set(SYSTEM_SETTINGS_OPT_IN, next.systemSettingsOptIn)
+                set(CALENDAR_OPT_IN, next.calendarOptIn)
                 set(PAUSE_BASE_DELAY, next.pauseBaseDelaySeconds)
                 set(PAUSE_SCHEDULE, next.pauseSchedule.name)
                 set(NOTIFICATION_PREVIEWS, next.notificationPreviews)
@@ -56,6 +57,7 @@ class DataStoreSettingsStore(private val store: DataStore<Preferences>) : Settin
             historyEnabled = this[HISTORY_ENABLED] ?: defaults.historyEnabled,
             contactsOptIn = this[CONTACTS_OPT_IN] ?: defaults.contactsOptIn,
             systemSettingsOptIn = this[SYSTEM_SETTINGS_OPT_IN] ?: defaults.systemSettingsOptIn,
+            calendarOptIn = this[CALENDAR_OPT_IN] ?: defaults.calendarOptIn,
             pauseBaseDelaySeconds = this[PAUSE_BASE_DELAY] ?: defaults.pauseBaseDelaySeconds,
             pauseSchedule = enumOr(this[PAUSE_SCHEDULE], defaults.pauseSchedule),
             notificationPreviews = this[NOTIFICATION_PREVIEWS] ?: defaults.notificationPreviews,
@@ -83,6 +85,7 @@ class DataStoreSettingsStore(private val store: DataStore<Preferences>) : Settin
         val HISTORY_ENABLED = booleanPreferencesKey("history_enabled")
         val CONTACTS_OPT_IN = booleanPreferencesKey("contacts_opt_in")
         val SYSTEM_SETTINGS_OPT_IN = booleanPreferencesKey("system_settings_opt_in")
+        val CALENDAR_OPT_IN = booleanPreferencesKey("calendar_opt_in")
         val PAUSE_BASE_DELAY = intPreferencesKey("pause_base_delay_s")
         val PAUSE_SCHEDULE = stringPreferencesKey("pause_schedule")
         val NOTIFICATION_PREVIEWS = booleanPreferencesKey("notification_previews")

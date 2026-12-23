@@ -73,6 +73,8 @@ object EvenstarDimens {
 
     // Pastille du profil sous l'heure, et ses feuilles.
     val ProfileChipTop = 12.dp
+    val AgendaTop = 4.dp
+    val AgendaSize = 16.sp
     val ProfileChipStart = 16.dp
     val ProfileDot = 7.dp
     val ProfileRow = 72.dp

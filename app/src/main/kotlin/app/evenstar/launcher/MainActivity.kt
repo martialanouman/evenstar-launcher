@@ -83,7 +83,8 @@ class MainActivity : ComponentActivity() {
                     container.settings,
                     container.notificationFeed,
                     container.notificationFeed,
-                    container.activeProfile
+                    container.activeProfile,
+                    container.nextEvent
                 )
             }
         }
@@ -146,6 +147,7 @@ class MainActivity : ComponentActivity() {
                     container.keywords,
                     container.setSearchHistoryEnabled,
                     container.contacts,
+                    container.calendar,
                     container.appCatalog,
                     container.pauseRules,
                     container.pauseCounters
@@ -271,6 +273,8 @@ class MainActivity : ComponentActivity() {
                         val contactsAccess by
                             settingsViewModel.contactsAccess.collectAsStateWithLifecycle()
                         val pause by settingsViewModel.pause.collectAsStateWithLifecycle()
+                        val calendarDenied by
+                            settingsViewModel.calendarDenied.collectAsStateWithLifecycle()
                         SettingsSheet(
                             settings,
                             dark,
@@ -280,7 +284,8 @@ class MainActivity : ComponentActivity() {
                             it.page,
                             contactsAccess,
                             pause,
-                            home.profileName
+                            home.profileName,
+                            calendarDenied
                         )
                     }
                     if (overlay == Overlay.Profiles || overlay == Overlay.ProfileManager) {
@@ -398,6 +403,8 @@ class MainActivity : ComponentActivity() {
             onContactsOptIn = settingsViewModel::onContactsOptIn,
             onContactsExplained = settingsViewModel::onContactsExplained,
             onContactsPermission = settingsViewModel::onContactsPermission,
+            onCalendarOptIn = settingsViewModel::onCalendarOptIn,
+            onCalendarPermission = settingsViewModel::onCalendarPermission,
             onOpenAppDetails = settingsViewModel::onOpenAppDetails,
             onSystemSettingsOptIn = settingsViewModel::onSystemSettingsOptIn,
             onPauseApp = settingsViewModel::onPauseApp,

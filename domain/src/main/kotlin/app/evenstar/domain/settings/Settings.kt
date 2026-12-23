@@ -33,5 +33,7 @@ data class Settings(
     /** Profil de favoris choisi par la pastille ; null : celui de l'horaire. */
     val manualProfile: ManualProfileChoice? = null,
     /** « Changer selon l'horaire » ; sinon le choix manuel tient. */
-    val profilesAutomatic: Boolean = true
+    val profilesAutomatic: Boolean = true,
+    /** Ligne d'agenda sous l'heure ; demande `READ_CALENDAR`. */
+    val calendarOptIn: Boolean = false
 )

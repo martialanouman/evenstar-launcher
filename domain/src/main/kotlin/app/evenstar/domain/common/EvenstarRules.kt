@@ -24,6 +24,9 @@ object EvenstarRules {
     const val DOCK_ROW_HEIGHT_DP = 66f
     const val FREQUENT_COUNT = 2
     const val RECENTS_COUNT = 5
+
+    /** Agenda : prochain événement des 24 h. */
+    val AGENDA_WINDOW: Duration = Duration.ofHours(24)
     val UNDO_WINDOW: Duration = Duration.ofSeconds(5)
     val PAUSE_STEP: Duration = Duration.ofSeconds(2)
     val PAUSE_MAX: Duration = Duration.ofSeconds(30)

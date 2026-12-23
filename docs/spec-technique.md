@@ -229,7 +229,7 @@ Toutes les constantes vivent dans un seul objet, `app.evenstar.domain.common.Eve
 | `ExternalActions` | `webSearch(q)`, `openUrl(u)`, `dial(n)`, `sms(n)`, `openSystemSetting(id)`, `openDigitalWellbeing()` | `IntentExternalActions` |
 | `NotificationFeed` | `val items: StateFlow<List<NotificationItem>>`, `val connected: StateFlow<Boolean>` | `EvenstarNotificationListener` |
 | `NotificationActions` | `fun reply(key, text): Boolean`, `fun dismiss(key)`, `fun open(key)` | idem |
-| `CalendarSource` | `suspend fun nextEvent(from: Instant, within: Duration): CalendarEvent?` | `CalendarContractSource` |
+| `CalendarSource` | `fun permission(): PermissionStatus`, `suspend fun events(from: Instant, within: Duration): List<CalendarEvent>` (le choix du prochain revient au cas d'usage `NextEvent`) | `CalendarContractSource` |
 | `PermissionStatus` | `fun isGranted(p: EvenstarPermission): Boolean` | `AndroidPermissionStatus` |
 | `BackupFile` | `suspend fun write(uri: String, content: String)`, `suspend fun read(uri: String): String` | `SafBackupFile` (Storage Access Framework) |
 | `CrashLog` | `fun crashes(): List<Instant>`, `fun append(t: Instant)`, `fun clear()` | `SharedPrefsCrashLog` (écrit de façon synchrone depuis le handler de plantage, donc pas DataStore) |
