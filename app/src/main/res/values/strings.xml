@@ -207,6 +207,7 @@
     <string name="notification_previews">Aperçus de notifications</string>
     <string name="notification_previews_summary">Le dernier message sous l\'app favorite, et un résumé à 18:00 des notifications non urgentes. Accès aux notifications Android requis. Rien ne quitte l\'appareil.</string>
     <string name="notification_sheet">Message de %1$s</string>
+    <string name="me">Moi</string>
     <string name="reply_hint">Répondre…</string>
     <string name="reply_to">Répondre à %1$s</string>
     <string name="send">Envoyer</string>

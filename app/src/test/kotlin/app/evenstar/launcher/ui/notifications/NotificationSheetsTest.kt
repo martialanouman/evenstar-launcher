@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import app.evenstar.domain.common.UserProfileKind
+import app.evenstar.domain.notifications.ConversationMessage
 import app.evenstar.domain.notifications.NotificationItem
 import app.evenstar.launcher.ui.home.SummaryEntry
 import app.evenstar.launcher.ui.theme.EvenstarTheme
@@ -39,12 +40,16 @@ class NotificationSheetsTest {
         canReply = canReply
     )
 
-    private fun showReply(canReply: Boolean, failed: Boolean = false) = compose.setContent {
+    private fun showReply(
+        canReply: Boolean,
+        failed: Boolean = false,
+        messages: List<ConversationMessage> = emptyList()
+    ) = compose.setContent {
         EvenstarTheme(dark = true) {
             Box {
                 QuickReplySheet(
                     "WhatsApp",
-                    message(canReply),
+                    message(canReply).copy(messages = messages),
                     failed,
                     onReply = { events += "reply $it" },
                     onOpen = { events += "open" },
@@ -64,6 +69,23 @@ class NotificationSheetsTest {
         compose.onNodeWithText("Envoyer").performClick()
 
         assertEquals(listOf("reply J'arrive"), events)
+    }
+
+    @Test
+    fun `conversation shows its last messages, own replies as Moi`() {
+        showReply(
+            canReply = true,
+            messages = listOf(
+                ConversationMessage("Awa Koné", "Tu viens ce soir ?"),
+                ConversationMessage(null, "Oui, vers 19h"),
+                ConversationMessage("Awa Koné", "On se retrouve à 19h ?")
+            )
+        )
+
+        compose.onNodeWithText("Tu viens ce soir ?").assertExists()
+        compose.onNodeWithText("Moi").assertExists()
+        compose.onNodeWithText("Oui, vers 19h").assertExists()
+        compose.onNodeWithText("On se retrouve à 19h ?").assertExists()
     }
 
     @Test

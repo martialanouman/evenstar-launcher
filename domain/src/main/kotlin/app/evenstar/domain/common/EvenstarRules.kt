@@ -48,6 +48,9 @@ object EvenstarRules {
     const val CONVERSION_DECIMALS = 3
     const val CURRENCY_DECIMALS = 2
     val SUMMARY_DEFAULT_TIME: LocalTime = LocalTime.of(18, 0)
+
+    /** Messages de la conversation gardés dans la feuille de réponse rapide. */
+    const val QUICK_REPLY_MESSAGES = 5
     const val CRASH_LOOP_COUNT = 2
     val CRASH_LOOP_WINDOW: Duration = Duration.ofSeconds(60)
     val LIVING_WALLPAPER_TICK: Duration = Duration.ofMinutes(15)

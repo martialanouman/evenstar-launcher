@@ -2,6 +2,7 @@ package app.evenstar.launcher.adapter.notifications
 
 import android.app.Notification
 import android.app.PendingIntent
+import android.app.Person
 import android.app.RemoteInput
 import android.content.Context
 import android.content.Intent
@@ -10,6 +11,7 @@ import android.os.UserHandle
 import android.service.notification.StatusBarNotification
 import androidx.test.core.app.ApplicationProvider
 import app.evenstar.domain.common.UserProfileKind
+import app.evenstar.domain.notifications.ConversationMessage
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -85,6 +87,28 @@ class NotificationMapperTest {
         assertTrue(item.canReply)
         assertTrue(item.isConversation)
     }
+
+    @Test
+    fun `keeps the last messages of the conversation, own replies unnamed`() {
+        val me = Person.Builder().setName("Moi").build()
+        val awa = Person.Builder().setName("Awa Koné").build()
+        val style = Notification.MessagingStyle(me)
+        (1..5).forEach { style.addMessage("Message $it", it.toLong(), awa) }
+        style.addMessage("J'arrive", 6, me)
+
+        val item = NotificationMapper.map(sbn(builder().setStyle(style).build()), false, true)!!
+
+        assertEquals(
+            (2..5).map { ConversationMessage("Awa Koné", "Message $it") } +
+                ConversationMessage(null, "J'arrive"),
+            item.messages
+        )
+    }
+
+    @Test
+    fun `no messaging style, no conversation`() = assertTrue(
+        NotificationMapper.map(sbn(builder().build()), false, false)!!.messages.isEmpty()
+    )
 
     @Test
     fun `ongoing notifications are ignored`() =

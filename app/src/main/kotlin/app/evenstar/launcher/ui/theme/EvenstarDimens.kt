@@ -67,6 +67,8 @@ object EvenstarDimens {
     val ClearIcon = 18.dp
     val ReplyTextTop = 2.dp
     val ReplyFieldTop = 12.dp
+    val ConversationMaxHeight = 280.dp
+    val MessageGap = 10.dp
     val SummaryTop = 18.dp
     val SummaryStart = 12.dp
     val SummaryEnd = 14.dp

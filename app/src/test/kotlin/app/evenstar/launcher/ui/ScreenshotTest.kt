@@ -32,6 +32,7 @@ import app.evenstar.domain.home.ComputeHomeLayout
 import app.evenstar.domain.home.DockRole
 import app.evenstar.domain.home.HomeInput
 import app.evenstar.domain.home.SortAndSizeFavorites
+import app.evenstar.domain.notifications.ConversationMessage
 import app.evenstar.domain.notifications.NotificationItem
 import app.evenstar.domain.notifications.NotificationPreview
 import app.evenstar.domain.notifications.SummaryBadge
@@ -286,7 +287,13 @@ class ScreenshotTest {
                         InstalledApp(whatsapp, "WhatsApp"),
                         InstalledApp(AppKey("pkg.Gmail", "Main", UserProfileKind.PERSONAL), "Gmail")
                     )
-                ).getValue(whatsapp).latest,
+                ).getValue(whatsapp).latest.copy(
+                    messages = listOf(
+                        ConversationMessage("Awa Koné", "Tu es dispo ce soir ?"),
+                        ConversationMessage(null, "Oui, après le travail"),
+                        ConversationMessage("Awa Koné", "On se retrouve à 19h ?")
+                    )
+                ),
                 failed = false,
                 onReply = {},
                 onOpen = {},
