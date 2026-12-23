@@ -2,6 +2,7 @@ package app.evenstar.launcher.ui.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -36,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
@@ -44,6 +46,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -75,6 +79,7 @@ data class HomeActions(
     val onLongPress: (InstalledApp) -> Unit,
     val onShowNotification: (AppKey) -> Unit = {},
     val onShowSummary: () -> Unit = {},
+    val onShowProfiles: () -> Unit = {},
     val onDismissNotifications: (AppKey) -> Unit = {},
     // Debug seulement : appui long sur l'heure → menu développeur.
     val onSimulateCrash: (() -> Unit)? = null
@@ -135,7 +140,10 @@ fun HomeScreen(
                     }
                 }
             }
-            if (!editing) state.summary?.let { SummaryChip(it, actions.onShowSummary) }
+            if (!editing) {
+                state.profileName?.let { ProfileChip(it, actions.onShowProfiles) }
+                state.summary?.let { SummaryChip(it, actions.onShowSummary) }
+            }
             // Zone mesurée : favoris, fréquentes, « Toutes les apps » et dock. Les rangées fixes ont
             // les hauteurs d'EvenstarRules, que le domaine retire pour compter les favoris.
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -172,6 +180,40 @@ fun HomeScreen(
         }
     }
 }
+
+/** « • Soir ▾ » sous l'heure : le profil de favoris en cours ; le toucher ouvre le choix. */
+@Composable
+private fun ProfileChip(name: String, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val description = stringResource(R.string.profile_chip, name)
+    Row(
+        Modifier
+            .padding(top = EvenstarDimens.ProfileChipTop)
+            .heightIn(min = EvenstarDimens.ChipHeight)
+            .border(
+                EvenstarDimens.DashedBorder,
+                colors.onBackground.copy(alpha = EvenstarDimens.LINE_ALPHA),
+                CircleShape
+            )
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = description }
+            .padding(horizontal = EvenstarDimens.ProfileChipStart),
+        horizontalArrangement = Arrangement.spacedBy(EvenstarDimens.PreviewGap),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(EvenstarDimens.ProfileDot).background(colors.primary, CircleShape))
+        Text(name, color = colors.onBackground, fontSize = EvenstarDimens.ToastTextSize)
+        Icon(
+            EvenstarIcons.ChevronUp,
+            null,
+            tint = colors.onSurfaceVariant,
+            modifier = Modifier.size(EvenstarDimens.SummaryIcon).rotate(HALF_TURN)
+        )
+    }
+}
+
+private const val HALF_TURN = 180f
 
 /** « Résumé de 18:00 · 3 non urgentes » sous l'heure ; le toucher déplie le résumé. */
 @Composable

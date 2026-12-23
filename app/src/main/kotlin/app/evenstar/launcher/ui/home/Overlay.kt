@@ -20,4 +20,10 @@ sealed interface Overlay {
 
     /** « Résumé de 18:00 » déplié. */
     data object NotificationSummary : Overlay
+
+    /** Choix du profil de favoris, depuis la pastille. */
+    data object Profiles : Overlay
+
+    /** Liste des profils et leur modification. */
+    data object ProfileManager : Overlay
 }

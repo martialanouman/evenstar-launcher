@@ -5,9 +5,12 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import app.evenstar.domain.profiles.ManualProfileChoice
 import app.evenstar.domain.settings.Settings
 import app.evenstar.domain.settings.SettingsStore
+import java.time.LocalDateTime
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -29,6 +32,15 @@ class DataStoreSettingsStore(private val store: DataStore<Preferences>) : Settin
                 set(PAUSE_BASE_DELAY, next.pauseBaseDelaySeconds)
                 set(PAUSE_SCHEDULE, next.pauseSchedule.name)
                 set(NOTIFICATION_PREVIEWS, next.notificationPreviews)
+                set(PROFILES_AUTOMATIC, next.profilesAutomatic)
+                val manual = next.manualProfile
+                if (manual == null) {
+                    remove(MANUAL_PROFILE_ID)
+                    remove(MANUAL_PROFILE_SLOT)
+                } else {
+                    set(MANUAL_PROFILE_ID, manual.profileId)
+                    set(MANUAL_PROFILE_SLOT, manual.madeInSlotStartingAt.toString())
+                }
             }
         }
     }
@@ -46,8 +58,16 @@ class DataStoreSettingsStore(private val store: DataStore<Preferences>) : Settin
             systemSettingsOptIn = this[SYSTEM_SETTINGS_OPT_IN] ?: defaults.systemSettingsOptIn,
             pauseBaseDelaySeconds = this[PAUSE_BASE_DELAY] ?: defaults.pauseBaseDelaySeconds,
             pauseSchedule = enumOr(this[PAUSE_SCHEDULE], defaults.pauseSchedule),
-            notificationPreviews = this[NOTIFICATION_PREVIEWS] ?: defaults.notificationPreviews
+            notificationPreviews = this[NOTIFICATION_PREVIEWS] ?: defaults.notificationPreviews,
+            manualProfile = manualProfile(),
+            profilesAutomatic = this[PROFILES_AUTOMATIC] ?: defaults.profilesAutomatic
         )
+    }
+
+    private fun Preferences.manualProfile(): ManualProfileChoice? {
+        val id = this[MANUAL_PROFILE_ID] ?: return null
+        val slot = this[MANUAL_PROFILE_SLOT] ?: return null
+        return ManualProfileChoice(id, LocalDateTime.parse(slot))
     }
 
     // Valeur inconnue (version plus récente puis retour arrière) : défaut plutôt qu'un plantage.
@@ -66,5 +86,10 @@ class DataStoreSettingsStore(private val store: DataStore<Preferences>) : Settin
         val PAUSE_BASE_DELAY = intPreferencesKey("pause_base_delay_s")
         val PAUSE_SCHEDULE = stringPreferencesKey("pause_schedule")
         val NOTIFICATION_PREVIEWS = booleanPreferencesKey("notification_previews")
+        val PROFILES_AUTOMATIC = booleanPreferencesKey("profiles_automatic")
+        val MANUAL_PROFILE_ID = longPreferencesKey("manual_profile_id")
+
+        /** Début de la plage où le choix a été fait, en ISO-8601 local. */
+        val MANUAL_PROFILE_SLOT = stringPreferencesKey("manual_profile_slot")
     }
 }

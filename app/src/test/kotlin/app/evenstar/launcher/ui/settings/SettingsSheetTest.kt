@@ -71,7 +71,8 @@ class SettingsSheetTest {
                         onPauseSchedule = { events += it },
                         onOpenAccessibility = { events += "accessibility" },
                         onNotificationPreviews = { events += "previews $it" },
-                        onOpenNotificationAccess = { events += "notification access" }
+                        onOpenNotificationAccess = { events += "notification access" },
+                        onOpenProfiles = { events += "profiles" }
                     ),
                     page = page,
                     contactsAccess = contactsAccess,
@@ -82,16 +83,23 @@ class SettingsSheetTest {
     }
 
     @Test
-    fun `the list opens each page and digital wellbeing`() {
+    fun `the list opens each page, profiles and digital wellbeing`() {
         show()
 
         compose.onNodeWithText("Apparence").performClick()
         compose.onNodeWithText("Écran d'accueil").performClick()
         compose.onNodeWithText("Recherche").performClick()
-        compose.onNodeWithText("Bien-être numérique").performClick()
+        compose.onNodeWithText("Profils").performScrollTo().performClick()
+        compose.onNodeWithText("Bien-être numérique").performScrollTo().performClick()
 
         assertEquals(
-            listOf(SettingsPage.APPEARANCE, SettingsPage.HOME, SettingsPage.SEARCH, "wellbeing"),
+            listOf(
+                SettingsPage.APPEARANCE,
+                SettingsPage.HOME,
+                SettingsPage.SEARCH,
+                "profiles",
+                "wellbeing"
+            ),
             events
         )
     }

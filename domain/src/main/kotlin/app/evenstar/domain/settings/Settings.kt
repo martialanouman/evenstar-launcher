@@ -1,6 +1,7 @@
 package app.evenstar.domain.settings
 
 import app.evenstar.domain.pause.PauseSchedule
+import app.evenstar.domain.profiles.ManualProfileChoice
 
 enum class ThemeMode { SYSTEM, DARK, LIGHT }
 
@@ -12,7 +13,7 @@ enum class WallpaperMode { SYSTEM, LIVING, PLAIN, GRADIENT, TINTED }
 
 /**
  * Réglages de l'accueil. Les réglages des fonctions à venir (recherche, notifications, pause,
- * premier lancement, profils) arrivent avec leur PR.
+ * premier lancement) arrivent avec leur PR.
  */
 data class Settings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
@@ -28,5 +29,9 @@ data class Settings(
     val pauseBaseDelaySeconds: Int = 5,
     val pauseSchedule: PauseSchedule = PauseSchedule.ALWAYS,
     /** Aperçus sous les favoris ; demande l'accès aux notifications d'Android. */
-    val notificationPreviews: Boolean = false
+    val notificationPreviews: Boolean = false,
+    /** Profil de favoris choisi par la pastille ; null : celui de l'horaire. */
+    val manualProfile: ManualProfileChoice? = null,
+    /** « Changer selon l'horaire » ; sinon le choix manuel tient. */
+    val profilesAutomatic: Boolean = true
 )
