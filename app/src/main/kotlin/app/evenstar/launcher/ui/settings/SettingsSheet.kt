@@ -115,7 +115,8 @@ data class SettingsActions(
     val onPauseSchedule: (PauseSchedule) -> Unit = {},
     val onOpenAccessibility: () -> Unit = {},
     val onNotificationPreviews: (Boolean) -> Unit = {},
-    val onOpenNotificationAccess: () -> Unit = {}
+    val onOpenNotificationAccess: () -> Unit = {},
+    val onOpenProfiles: () -> Unit = {}
 )
 
 /**
@@ -131,7 +132,8 @@ fun BoxScope.SettingsSheet(
     keywords: List<Keyword> = emptyList(),
     page: SettingsPage? = null,
     contactsAccess: ContactsAccess = ContactsAccess.NONE,
-    pause: PauseSettingsState = PauseSettingsState()
+    pause: PauseSettingsState = PauseSettingsState(),
+    profileName: String? = null
 ) {
     val window = LocalWindowInfo.current.containerSize.height
     val maxHeight =
@@ -147,11 +149,15 @@ fun BoxScope.SettingsSheet(
         modifier = Modifier.animateContentSize().heightIn(max = maxHeight).verticalScroll(scroll)
     ) {
         if (page == null) {
-            Header(R.string.settings, actions.onDismiss)
-            PageList(pauseSummary(settings, pause), actions)
+            Header(stringResource(R.string.settings), actions.onDismiss)
+            PageList(pauseSummary(settings, pause), profilesSummary(settings, profileName), actions)
         } else {
             BackHandler { actions.onPage(null) }
-            Header(PAGE_TITLES.getValue(page), actions.onDismiss, onBack = { actions.onPage(null) })
+            Header(
+                stringResource(PAGE_TITLES.getValue(page)),
+                actions.onDismiss,
+                onBack = { actions.onPage(null) }
+            )
             when (page) {
                 SettingsPage.APPEARANCE -> AppearancePage(settings, dark, time, actions)
                 SettingsPage.HOME -> HomePage(settings, actions)
@@ -163,7 +169,7 @@ fun BoxScope.SettingsSheet(
 }
 
 @Composable
-private fun PageList(pauseSummary: String, actions: SettingsActions) {
+private fun PageList(pauseSummary: String, profilesSummary: String, actions: SettingsActions) {
     PAGES.forEachIndexed { index, (page, label, summary) ->
         LinkRow(
             stringResource(label),
@@ -172,12 +178,25 @@ private fun PageList(pauseSummary: String, actions: SettingsActions) {
             divider = index > 0
         )
     }
+    LinkRow(stringResource(R.string.profiles), profilesSummary, actions.onOpenProfiles)
     LinkRow(
         stringResource(R.string.digital_wellbeing),
         stringResource(R.string.digital_wellbeing_summary),
         actions.onOpenWellbeing,
         icon = EvenstarIcons.ExternalLink
     )
+}
+
+/** « Soir · automatique » ou « Soir · choisi à la main ». */
+@Composable
+private fun profilesSummary(settings: Settings, profileName: String?): String {
+    val name = profileName ?: return stringResource(R.string.profiles_summary)
+    val mode = if (settings.profilesAutomatic) {
+        R.string.profiles_summary_automatic
+    } else {
+        R.string.profiles_summary_manual
+    }
+    return stringResource(mode, name)
 }
 
 @Composable
@@ -350,7 +369,12 @@ private fun ContactsExplanation(onCancel: () -> Unit, onContinue: () -> Unit) {
 }
 
 @Composable
-private fun Header(@StringRes title: Int, onClose: () -> Unit, onBack: (() -> Unit)? = null) {
+internal fun Header(
+    title: String,
+    onClose: () -> Unit,
+    onBack: (() -> Unit)? = null,
+    backLabel: String = stringResource(R.string.back_to_settings)
+) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         // Avec un retour, la flèche et le titre glissent vers le bord : la flèche s'aligne sur le
         // texte de la feuille.
@@ -363,13 +387,13 @@ private fun Header(@StringRes title: Int, onClose: () -> Unit, onBack: (() -> Un
                 IconButton(onClick = onBack) {
                     Icon(
                         EvenstarIcons.ChevronLeft,
-                        stringResource(R.string.back_to_settings),
+                        backLabel,
                         tint = MaterialTheme.colorScheme.onBackground
                     )
                 }
             }
             Text(
-                stringResource(title),
+                title,
                 color = MaterialTheme.colorScheme.onBackground,
                 fontSize = EvenstarDimens.SheetTitleSize,
                 fontWeight = FontWeight.SemiBold
@@ -396,7 +420,7 @@ internal fun Caption(@StringRes text: Int, top: Dp = EvenstarDimens.CaptionTop) 
 }
 
 @Composable
-private fun lineColor() =
+internal fun lineColor() =
     MaterialTheme.colorScheme.onBackground.copy(alpha = EvenstarDimens.LINE_ALPHA)
 
 @Composable

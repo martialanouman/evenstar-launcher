@@ -13,6 +13,7 @@ import app.evenstar.domain.fakes.InMemoryFavoriteStore
 import app.evenstar.domain.fakes.InMemoryLaunchEventStore
 import app.evenstar.domain.fakes.InMemoryPauseEventStore
 import app.evenstar.domain.fakes.InMemoryPauseRuleStore
+import app.evenstar.domain.fakes.InMemoryProfileStore
 import app.evenstar.domain.fakes.InMemorySettingsStore
 import app.evenstar.domain.fakes.RecordingAppLauncher
 import app.evenstar.domain.favorites.AddFavorite
@@ -21,6 +22,7 @@ import app.evenstar.domain.home.ObserveHomeLayout
 import app.evenstar.domain.notifications.NotificationItem
 import app.evenstar.domain.pause.PauseGate
 import app.evenstar.domain.pause.PauseRule
+import app.evenstar.domain.profiles.ActiveProfile
 import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
 import app.evenstar.domain.settings.Settings
 import app.evenstar.domain.usage.LaunchEvent
@@ -56,19 +58,28 @@ class HomeViewModelTest {
     private val notifications = FakeNotificationFeed()
 
     // Le délai d'annulation n'avance jamais : le retrait reste en attente.
-    private val removeFavorite = RemoveFavorite(favorites, TestScope())
+    private val profiles = InMemoryProfileStore()
+    private val clock = FakeClock(now)
+    private val active by lazy { ActiveProfile(profiles, settings, clock) }
+    private val removeFavorite by lazy { RemoveFavorite(favorites, active, TestScope()) }
 
     private fun app(label: String) =
         InstalledApp(AppKey("pkg.$label", "Main", UserProfileKind.PERSONAL), label)
 
     private fun vm(at: Instant = now): HomeViewModel {
-        val clock = FakeClock(at)
+        clock.instant = at
         return HomeViewModel(
             clock,
             PurgeOldLaunchEvents(events, clock),
-            ObserveHomeLayout(catalog, favorites, events, clock, InMemorySettingsStore()) {
-                emptyMap()
-            },
+            ObserveHomeLayout(
+                catalog,
+                favorites,
+                events,
+                clock,
+                InMemorySettingsStore(),
+                { emptyMap() },
+                active
+            ),
             catalog,
             LaunchApp(
                 launcher,
@@ -76,12 +87,13 @@ class HomeViewModelTest {
                 PauseGate(pauseRules, InMemoryPauseEventStore(), InMemorySettingsStore(), clock),
                 clock
             ),
-            AddFavorite(favorites, clock),
+            AddFavorite(favorites, clock, active),
             removeFavorite,
             PauseRequester { key, origin, delay -> pauses += Triple(key, origin, delay) },
             settings,
             notifications,
-            notifications
+            notifications,
+            active
         )
     }
 
@@ -117,6 +129,32 @@ class HomeViewModelTest {
         vm().onResume()
 
         assertEquals(emptyList<LaunchEvent>(), events.events.value)
+    }
+
+    @Test
+    fun `chip shows the active profile, recomputed on resume`() = runTest {
+        // Lundi 09:15 à Paris : Travail jusqu'à 10:00.
+        profiles.save(
+            InMemoryProfileStore.DEFAULT.copy(id = 0, name = "Travail", end = LocalTime.of(10, 0))
+        )
+        val vm = vm()
+        assertEquals("Travail", vm.state.first { it.profileName != null }.profileName)
+
+        clock.advanceBy(Duration.ofHours(1))
+        vm.onResume()
+
+        assertEquals("Tous les jours", vm.state.value.profileName)
+    }
+
+    @Test
+    fun `profiles sheet opens and closes`() {
+        val vm = vm()
+
+        vm.onShowProfiles()
+        assertEquals(Overlay.Profiles, vm.overlay.value)
+
+        vm.onManageProfiles()
+        assertEquals(Overlay.ProfileManager, vm.overlay.value)
     }
 
     @Test

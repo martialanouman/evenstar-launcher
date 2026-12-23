@@ -12,22 +12,26 @@ import app.evenstar.domain.drawer.DrawerContent
 import app.evenstar.domain.favorites.AddFavorite
 import app.evenstar.domain.favorites.FavoriteStore
 import app.evenstar.domain.favorites.RemoveFavorite
-import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
+import app.evenstar.domain.profiles.ActiveProfile
 import app.evenstar.domain.usage.LaunchEventStore
 import app.evenstar.launcher.ui.WhileUiSubscribed
 import app.evenstar.launcher.ui.pause.PauseRequester
 import app.evenstar.launcher.ui.pause.orPause
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class DrawerUiState(val content: DrawerContent, val favorites: Set<AppKey> = emptySet())
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DrawerViewModel(
     catalog: AppCatalog,
     events: LaunchEventStore,
     favoriteStore: FavoriteStore,
+    activeProfile: ActiveProfile,
     private val launchApp: LaunchApp,
     private val addFavorite: AddFavorite,
     private val removeFavorite: RemoveFavorite,
@@ -37,7 +41,7 @@ class DrawerViewModel(
     val state: StateFlow<DrawerUiState> = combine(
         catalog.apps,
         events.recent(EvenstarRules.RECENTS_COUNT),
-        favoriteStore.favorites(DEFAULT_PROFILE_ID),
+        activeProfile.profile.flatMapLatest { favoriteStore.favorites(it.id) },
         removeFavorite.pending
     ) { apps, recents, favorites, pending ->
         DrawerUiState(

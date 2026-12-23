@@ -28,6 +28,9 @@ import app.evenstar.domain.pause.PauseEventStore
 import app.evenstar.domain.pause.PauseGate
 import app.evenstar.domain.pause.PauseRuleStore
 import app.evenstar.domain.pause.ShouldInterceptForeground
+import app.evenstar.domain.profiles.ActiveProfile
+import app.evenstar.domain.profiles.ProfileStore
+import app.evenstar.domain.profiles.SaveProfile
 import app.evenstar.domain.safety.CrashLoopDetector
 import app.evenstar.domain.search.AppSearchProvider
 import app.evenstar.domain.search.Search
@@ -56,6 +59,7 @@ import app.evenstar.launcher.adapter.persistence.room.RoomKeywordStore
 import app.evenstar.launcher.adapter.persistence.room.RoomLaunchEventStore
 import app.evenstar.launcher.adapter.persistence.room.RoomPauseEventStore
 import app.evenstar.launcher.adapter.persistence.room.RoomPauseRuleStore
+import app.evenstar.launcher.adapter.persistence.room.RoomProfileStore
 import app.evenstar.launcher.adapter.persistence.room.RoomSearchHistoryStore
 import app.evenstar.launcher.adapter.safety.SharedPrefsCrashLog
 import app.evenstar.launcher.adapter.system.AndroidSettingsCatalog
@@ -87,16 +91,19 @@ class AppContainer(context: Context) {
     val launchEvents: LaunchEventStore = RoomLaunchEventStore(db.launchEventDao())
     val purgeOldLaunchEvents = PurgeOldLaunchEvents(launchEvents, clock)
     val favorites: FavoriteStore = RoomFavoriteStore(db.favoriteDao())
-    val addFavorite = AddFavorite(favorites, clock)
-
-    // Portée de l'app : un retrait en attente aboutit même si l'écran disparaît.
-    val removeFavorite = RemoveFavorite(favorites, appScope)
     val settings: SettingsStore = DataStoreSettingsStore(
         PreferenceDataStoreFactory.create(
             // Fichier illisible : réglages par défaut plutôt qu'un plantage au démarrage.
             corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
         ) { context.preferencesDataStoreFile(SETTINGS_FILE) }
     )
+    val profiles: ProfileStore = RoomProfileStore(db.profileDao())
+    val activeProfile = ActiveProfile(profiles, settings, clock)
+    val saveProfile = SaveProfile(profiles, favorites, clock)
+    val addFavorite = AddFavorite(favorites, clock, activeProfile)
+
+    // Portée de l'app : un retrait en attente aboutit même si l'écran disparaît.
+    val removeFavorite = RemoveFavorite(favorites, activeProfile, appScope)
     val pauseRules: PauseRuleStore = RoomPauseRuleStore(db.pauseDao())
     private val pauseEvents: PauseEventStore = RoomPauseEventStore(db.pauseDao())
     private val pauseGate = PauseGate(pauseRules, pauseEvents, settings, clock)
@@ -120,7 +127,8 @@ class AppContainer(context: Context) {
         launchEvents,
         clock,
         settings,
-        DefaultDockResolver(context)
+        DefaultDockResolver(context),
+        activeProfile
     )
     private val cleanUpUninstalledApp =
         CleanUpUninstalledApp(

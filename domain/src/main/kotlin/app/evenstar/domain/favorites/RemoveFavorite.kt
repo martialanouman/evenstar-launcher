@@ -2,7 +2,7 @@ package app.evenstar.domain.favorites
 
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.EvenstarRules
-import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
+import app.evenstar.domain.profiles.ActiveProfile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -12,7 +12,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** Retire un favori après [EvenstarRules.UNDO_WINDOW], sauf si [undo] est appelé avant. */
-class RemoveFavorite(private val store: FavoriteStore, private val scope: CoroutineScope) {
+class RemoveFavorite(
+    private val store: FavoriteStore,
+    private val active: ActiveProfile,
+    private val scope: CoroutineScope
+) {
     private val _pending = MutableStateFlow<AppKey?>(null)
 
     /** Favori en attente de retrait : l'interface le masque déjà et propose « Annuler ». */
@@ -23,8 +27,9 @@ class RemoveFavorite(private val store: FavoriteStore, private val scope: Corout
         // Un retrait précédent encore en attente suit son cours : seul le dernier est annulable.
         _pending.value = key
         job = scope.launch {
+            val profileId = active.id()
             delay(EvenstarRules.UNDO_WINDOW.toMillis())
-            store.remove(key, DEFAULT_PROFILE_ID)
+            store.remove(key, profileId)
             _pending.compareAndSet(key, null)
         }
     }

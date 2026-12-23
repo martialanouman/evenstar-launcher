@@ -9,6 +9,7 @@ import app.evenstar.domain.fakes.FakeAppShortcuts
 import app.evenstar.domain.fakes.FakeClock
 import app.evenstar.domain.fakes.FakeHomeRole
 import app.evenstar.domain.fakes.InMemoryFavoriteStore
+import app.evenstar.domain.fakes.activeProfile
 import app.evenstar.domain.favorites.AddFavorite
 import app.evenstar.domain.favorites.RemoveFavorite
 import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
@@ -31,15 +32,16 @@ class LongPressViewModelTest {
     private val home = AppShortcut("home", "Domicile", maps.key)
     private val shortcuts = FakeAppShortcuts(mapOf(maps.key to listOf(home)))
     private val favorites = InMemoryFavoriteStore()
-    private val removeFavorite = RemoveFavorite(favorites, TestScope())
+    private val removeFavorite = RemoveFavorite(favorites, activeProfile(), TestScope())
     private val uninstalled = mutableListOf<AppKey>()
     private val infos = mutableListOf<AppKey>()
 
     private fun vm() = LongPressViewModel(
         BuildLongPressMenu(shortcuts, FakeHomeRole(), favorites),
         shortcuts,
-        AddFavorite(favorites, FakeClock(Instant.EPOCH)),
+        AddFavorite(favorites, FakeClock(Instant.EPOCH), activeProfile()),
         removeFavorite,
+        activeProfile(),
         { uninstalled += it },
         { infos += it }
     )

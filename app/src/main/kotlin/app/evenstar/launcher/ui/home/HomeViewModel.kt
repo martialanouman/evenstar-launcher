@@ -23,6 +23,7 @@ import app.evenstar.domain.notifications.NotificationPreview
 import app.evenstar.domain.notifications.SummaryBadge
 import app.evenstar.domain.notifications.SummaryPolicy
 import app.evenstar.domain.notifications.UrgencyClassifier
+import app.evenstar.domain.profiles.ActiveProfile
 import app.evenstar.domain.settings.SettingsStore
 import app.evenstar.domain.usage.PurgeOldLaunchEvents
 import app.evenstar.launcher.ui.WhileUiSubscribed
@@ -52,7 +53,9 @@ data class HomeUiState(
     val previews: Map<AppKey, NotificationPreview> = emptyMap(),
     /** null : avant l'heure du résumé, ou rien d'autre que de l'urgent. */
     val summary: SummaryBadge? = null,
-    val summaryApps: List<SummaryEntry> = emptyList()
+    val summaryApps: List<SummaryEntry> = emptyList(),
+    /** Nom du profil de favoris en cours, sur la pastille. */
+    val profileName: String? = null
 )
 
 /** Une ligne du résumé : « YouTube · 3 ». [label] null : app système, sans icône dans le tiroir. */
@@ -76,7 +79,8 @@ class HomeViewModel(
     private val pause: PauseRequester,
     settings: SettingsStore,
     feed: NotificationFeed,
-    private val notificationActions: NotificationActions
+    private val notificationActions: NotificationActions,
+    private val activeProfile: ActiveProfile
 ) : ViewModel() {
 
     private val attachPreviews = AttachPreviews()
@@ -113,6 +117,7 @@ class HomeViewModel(
         notifications,
         catalog.apps
     ) { time, layout, pending, items, apps -> uiState(time, layout, pending, items, apps) }
+        .combine(activeProfile.profile) { state, profile -> state.copy(profileName = profile.name) }
         .stateIn(viewModelScope, WhileUiSubscribed, HomeUiState(currentTime()))
 
     /** App dont le retrait est encore annulable. */
@@ -140,7 +145,16 @@ class HomeViewModel(
 
     /** Retour sur l'accueil. */
     fun onResume() {
+        activeProfile.refresh()
         viewModelScope.launch { purgeOldLaunchEvents() }
+    }
+
+    fun onShowProfiles() {
+        _overlay.value = Overlay.Profiles
+    }
+
+    fun onManageProfiles() {
+        _overlay.value = Overlay.ProfileManager
     }
 
     fun onCloseOverlay() {

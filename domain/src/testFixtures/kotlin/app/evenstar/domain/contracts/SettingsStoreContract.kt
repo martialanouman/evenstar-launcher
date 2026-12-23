@@ -1,11 +1,13 @@
 package app.evenstar.domain.contracts
 
 import app.evenstar.domain.pause.PauseSchedule
+import app.evenstar.domain.profiles.ManualProfileChoice
 import app.evenstar.domain.settings.Accent
 import app.evenstar.domain.settings.Settings
 import app.evenstar.domain.settings.SettingsStore
 import app.evenstar.domain.settings.ThemeMode
 import app.evenstar.domain.settings.WallpaperMode
+import java.time.LocalDateTime
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
@@ -33,12 +35,23 @@ abstract class SettingsStoreContract {
             dockEnabled = false,
             pauseBaseDelaySeconds = 10,
             pauseSchedule = PauseSchedule.EVENING,
-            notificationPreviews = true
+            notificationPreviews = true,
+            manualProfile = ManualProfileChoice(3, LocalDateTime.of(2026, 12, 21, 19, 0)),
+            profilesAutomatic = false
         )
 
         store.update { changed }
 
         assertEquals(changed, store.settings.first())
+    }
+
+    @Test
+    fun `manual profile can be cleared`() = runTest {
+        val store = newStore()
+        store.update { it.copy(manualProfile = ManualProfileChoice(3, LocalDateTime.MIN)) }
+        store.update { it.copy(manualProfile = null) }
+
+        assertEquals(null, store.settings.first().manualProfile)
     }
 
     @Test

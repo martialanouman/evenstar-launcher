@@ -70,6 +70,16 @@ object EvenstarDimens {
     val ConversationMaxHeight = 280.dp
     val MessageGap = 10.dp
     val SummaryTop = 18.dp
+
+    // Pastille du profil sous l'heure, et ses feuilles.
+    val ProfileChipTop = 12.dp
+    val ProfileChipStart = 16.dp
+    val ProfileDot = 7.dp
+    val ProfileRow = 72.dp
+    val ProfileRadio = 24.dp
+    val ProfileRadioDot = 12.dp
+    val FieldCorner = 14.dp
+    val ChipPadding = 18.dp
     val SummaryStart = 12.dp
     val SummaryEnd = 14.dp
     val SummaryIcon = 16.dp

@@ -51,6 +51,10 @@ object EvenstarRules {
 
     /** Messages de la conversation gardés dans la feuille de réponse rapide. */
     const val QUICK_REPLY_MESSAGES = 5
+
+    /** Plage proposée pour un nouveau profil de favoris (maquette « Soir »). */
+    val NEW_PROFILE_START: LocalTime = LocalTime.of(18, 0)
+    val NEW_PROFILE_END: LocalTime = LocalTime.of(23, 0)
     const val CRASH_LOOP_COUNT = 2
     val CRASH_LOOP_WINDOW: Duration = Duration.ofSeconds(60)
     val LIVING_WALLPAPER_TICK: Duration = Duration.ofMinutes(15)

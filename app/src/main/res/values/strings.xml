@@ -229,4 +229,54 @@
     <string name="system_notifications">Système</string>
     <string name="notification_access_off">Accès aux notifications coupé</string>
     <string name="notification_access_off_summary">Pas d\'aperçus. Autoriser Evenstar dans Android</string>
+    <string name="profiles">Profils</string>
+    <string name="profiles_intro">Chaque profil a ses favoris. Les plus utilisés restent en grand.</string>
+    <string name="profile_chip">Profil %1$s. Changer de profil</string>
+    <string name="profiles_automatic">Changer selon l\'horaire</string>
+    <string name="profiles_automatic_summary">Sinon, tu choisis à la main.</string>
+    <string name="profiles_summary">Des favoris selon l\'horaire</string>
+    <string name="profiles_summary_automatic">%1$s · automatique</string>
+    <string name="profiles_summary_manual">%1$s · choisi à la main</string>
+    <string name="manage_profiles">Modifier les profils</string>
+    <string name="add_profile">Ajouter un profil</string>
+    <string name="new_profile">Nouveau profil</string>
+    <string name="profile_title">Profil · %1$s</string>
+    <string name="profile_name">Nom</string>
+    <string name="profile_favorites">Favoris · %1$d</string>
+    <string name="profile_no_candidates">Ajoute d\'abord des favoris : ils pourront rejoindre chaque profil.</string>
+    <string name="profile_no_favorites">Aucun favori</string>
+    <string name="profile_days">Jours</string>
+    <string name="profile_hours">Horaire</string>
+    <string name="profile_from">De %1$s</string>
+    <string name="profile_to">À %1$s</string>
+    <string name="profile_start">Début</string>
+    <string name="profile_end">Fin</string>
+    <string name="save">Enregistrer</string>
+    <string name="ok">OK</string>
+    <string name="delete_profile">Supprimer ce profil</string>
+    <string name="back">Retour</string>
+    <string name="profile_fallback">Quand aucun autre profil ne s\'applique</string>
+    <string name="every_day">Tous les jours</string>
+    <string name="no_day">Aucun jour</string>
+    <string name="all_day">toute la journée</string>
+    <string name="day_range">%1$s – %2$s</string>
+    <string name="schedule">%1$s · %2$s</string>
+    <string-array name="day_short">
+        <item>Lun</item>
+        <item>Mar</item>
+        <item>Mer</item>
+        <item>Jeu</item>
+        <item>Ven</item>
+        <item>Sam</item>
+        <item>Dim</item>
+    </string-array>
+    <string-array name="day_initial">
+        <item>L</item>
+        <item>M</item>
+        <item>M</item>
+        <item>J</item>
+        <item>V</item>
+        <item>S</item>
+        <item>D</item>
+    </string-array>
 </resources>

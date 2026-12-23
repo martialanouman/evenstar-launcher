@@ -24,6 +24,8 @@ abstract class EvenstarDatabase : RoomDatabase() {
 
     abstract fun favoriteDao(): FavoriteDao
 
+    abstract fun profileDao(): ProfileDao
+
     abstract fun searchDao(): SearchDao
 
     abstract fun pauseDao(): PauseDao

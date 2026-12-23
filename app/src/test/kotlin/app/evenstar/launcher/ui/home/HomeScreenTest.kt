@@ -57,6 +57,7 @@ class HomeScreenTest {
         onLongPress = { pressed += it.label },
         onShowNotification = { notified += "show ${it.packageName}" },
         onShowSummary = { notified += "summary" },
+        onShowProfiles = { notified += "profiles" },
         onDismissNotifications = { notified += "clear ${it.packageName}" }
     )
 
@@ -132,6 +133,15 @@ class HomeScreenTest {
         compose.onNodeWithText("Résumé de 18:00 · 2 non urgentes").performClick()
 
         assertEquals(listOf("summary"), notified)
+    }
+
+    @Test
+    fun `profile chip names the active profile and opens the choice`() {
+        show(HomeUiState(LocalTime.NOON, profileName = "Soir"))
+
+        compose.onNodeWithContentDescription("Profil Soir. Changer de profil").performClick()
+
+        assertEquals(listOf("profiles"), notified)
     }
 
     @Test

@@ -51,6 +51,10 @@ import app.evenstar.launcher.ui.pause.PauseActions
 import app.evenstar.launcher.ui.pause.PauseOverlay
 import app.evenstar.launcher.ui.pause.PauseRequester
 import app.evenstar.launcher.ui.pause.PauseViewModel
+import app.evenstar.launcher.ui.profiles.ProfilesActions
+import app.evenstar.launcher.ui.profiles.ProfilesScreen
+import app.evenstar.launcher.ui.profiles.ProfilesSheet
+import app.evenstar.launcher.ui.profiles.ProfilesViewModel
 import app.evenstar.launcher.ui.safety.SafeModeScreen
 import app.evenstar.launcher.ui.search.SearchViewModel
 import app.evenstar.launcher.ui.settings.SettingsActions
@@ -78,7 +82,8 @@ class MainActivity : ComponentActivity() {
                     pauseRequester,
                     container.settings,
                     container.notificationFeed,
-                    container.notificationFeed
+                    container.notificationFeed,
+                    container.activeProfile
                 )
             }
         }
@@ -91,6 +96,7 @@ class MainActivity : ComponentActivity() {
                     container.appCatalog,
                     container.launchEvents,
                     container.favorites,
+                    container.activeProfile,
                     container.launchApp,
                     container.addFavorite,
                     container.removeFavorite,
@@ -123,6 +129,7 @@ class MainActivity : ComponentActivity() {
                     container.appShortcuts,
                     container.addFavorite,
                     container.removeFavorite,
+                    container.activeProfile,
                     container.appUninstaller,
                     container.appInfoOpener
                 )
@@ -142,6 +149,20 @@ class MainActivity : ComponentActivity() {
                     container.appCatalog,
                     container.pauseRules,
                     container.pauseCounters
+                )
+            }
+        }
+    }
+
+    private val profilesViewModel: ProfilesViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                ProfilesViewModel(
+                    container.profiles,
+                    container.favorites,
+                    container.appCatalog,
+                    container.activeProfile,
+                    container.saveProfile
                 )
             }
         }
@@ -258,8 +279,23 @@ class MainActivity : ComponentActivity() {
                             keywords,
                             it.page,
                             contactsAccess,
-                            pause
+                            pause,
+                            home.profileName
                         )
+                    }
+                    if (overlay == Overlay.Profiles || overlay == Overlay.ProfileManager) {
+                        val profiles by profilesViewModel.state.collectAsStateWithLifecycle()
+                        if (overlay == Overlay.Profiles) {
+                            ProfilesSheet(
+                                profiles,
+                                onChoose = profilesViewModel::onChoose,
+                                onAutomatic = profilesViewModel::onAutomatic,
+                                onManage = homeViewModel::onManageProfiles,
+                                onDismiss = homeViewModel::onCloseOverlay
+                            )
+                        } else {
+                            ProfilesScreen(profiles, profilesActions)
+                        }
                     }
                     val longPress by longPressViewModel.state.collectAsStateWithLifecycle()
                     longPress?.let { LongPressSheet(it, longPressActions) }
@@ -329,6 +365,7 @@ class MainActivity : ComponentActivity() {
             onLongPress = longPressViewModel::onLongPress,
             onShowNotification = homeViewModel::onShowNotification,
             onShowSummary = homeViewModel::onShowSummary,
+            onShowProfiles = homeViewModel::onShowProfiles,
             onDismissNotifications = homeViewModel::onDismissNotifications,
             onSimulateCrash = if (BuildConfig.DEBUG) ::simulateCrash else null
         )
@@ -368,7 +405,16 @@ class MainActivity : ComponentActivity() {
             onPauseSchedule = settingsViewModel::onPauseSchedule,
             onOpenAccessibility = settingsViewModel::onOpenAccessibility,
             onNotificationPreviews = settingsViewModel::onNotificationPreviews,
-            onOpenNotificationAccess = settingsViewModel::onOpenNotificationAccess
+            onOpenNotificationAccess = settingsViewModel::onOpenNotificationAccess,
+            onOpenProfiles = homeViewModel::onManageProfiles
+        )
+    }
+
+    private val profilesActions by lazy {
+        ProfilesActions(
+            onSave = profilesViewModel::onSave,
+            onDelete = profilesViewModel::onDelete,
+            onDismiss = homeViewModel::onCloseOverlay
         )
     }
 

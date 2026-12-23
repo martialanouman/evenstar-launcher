@@ -11,6 +11,7 @@ import app.evenstar.domain.fakes.FakeClock
 import app.evenstar.domain.fakes.InMemoryFavoriteStore
 import app.evenstar.domain.fakes.InMemoryLaunchEventStore
 import app.evenstar.domain.fakes.RecordingAppLauncher
+import app.evenstar.domain.fakes.activeProfile
 import app.evenstar.domain.fakes.noPauseGate
 import app.evenstar.domain.favorites.AddFavorite
 import app.evenstar.domain.favorites.RemoveFavorite
@@ -40,14 +41,15 @@ class DrawerViewModelTest {
     private val favorites = InMemoryFavoriteStore()
 
     // Le délai d'annulation n'avance jamais : le retrait reste en attente.
-    private val removeFavorite = RemoveFavorite(favorites, TestScope())
+    private val removeFavorite = RemoveFavorite(favorites, activeProfile(), TestScope())
     private val vm by lazy {
         DrawerViewModel(
             catalog,
             store,
             favorites,
+            activeProfile(),
             LaunchApp(launcher, store, noPauseGate(clock), clock),
-            AddFavorite(favorites, clock),
+            AddFavorite(favorites, clock, activeProfile()),
             removeFavorite,
             BuildDrawerSections(),
             PauseRequester { _, _, _ -> }

@@ -37,6 +37,7 @@ import app.evenstar.domain.notifications.NotificationItem
 import app.evenstar.domain.notifications.NotificationPreview
 import app.evenstar.domain.notifications.SummaryBadge
 import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
+import app.evenstar.domain.profiles.FavoriteProfile
 import app.evenstar.domain.search.AppResult
 import app.evenstar.domain.search.ContactResult
 import app.evenstar.domain.search.ConversionResult
@@ -67,6 +68,11 @@ import app.evenstar.launcher.ui.pause.PauseActions
 import app.evenstar.launcher.ui.pause.PauseOverlay
 import app.evenstar.launcher.ui.pause.PauseStep
 import app.evenstar.launcher.ui.pause.PauseUiState
+import app.evenstar.launcher.ui.profiles.ProfileRow
+import app.evenstar.launcher.ui.profiles.ProfilesActions
+import app.evenstar.launcher.ui.profiles.ProfilesScreen
+import app.evenstar.launcher.ui.profiles.ProfilesSheet
+import app.evenstar.launcher.ui.profiles.ProfilesUiState
 import app.evenstar.launcher.ui.safety.SafeModeScreen
 import app.evenstar.launcher.ui.settings.PauseAppChoice
 import app.evenstar.launcher.ui.settings.PauseSettingsState
@@ -76,6 +82,7 @@ import app.evenstar.launcher.ui.settings.SettingsSheet
 import app.evenstar.launcher.ui.theme.EvenstarTheme
 import app.evenstar.launcher.ui.wallpaper.EvenstarWallpaper
 import com.github.takahirom.roborazzi.captureRoboImage
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalTime
 import org.junit.Rule
@@ -273,6 +280,24 @@ class ScreenshotTest {
     @Test
     @Config(qualifiers = "w390dp-h844dp$DEVICE")
     fun summary() = capture("home_390x844_summary") { Home(previews = true, summary = true) }
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp$DEVICE")
+    fun profiles() = capture("home_390x844_profiles") {
+        Box(Modifier.fillMaxSize()) {
+            Home(profileName = "Soir")
+            ProfilesSheet(PROFILES, onChoose = {}, onAutomatic = {}, onManage = {}, onDismiss = {})
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp$DEVICE")
+    fun profileEdit() = capture("profile_390x844_edit") {
+        Box(Modifier.fillMaxSize()) {
+            Home(profileName = "Soir")
+            ProfilesScreen(PROFILES, ProfilesActions({ _, _ -> }, {}, {}), initiallyEditing = 3)
+        }
+    }
 
     @Test
     @Config(qualifiers = "w390dp-h844dp$DEVICE")
@@ -477,7 +502,8 @@ class ScreenshotTest {
     private fun Home(
         editing: Boolean = false,
         previews: Boolean = false,
-        summary: Boolean = false
+        summary: Boolean = false,
+        profileName: String? = null
     ) {
         var area by remember { mutableStateOf(0f to 1f) }
         val apps = (FAVORITE_USES.keys + DOCK_APPS.values + FREQUENT_USES.keys).map {
@@ -505,7 +531,8 @@ class ScreenshotTest {
                 layout.frequent,
                 layout.dock,
                 if (previews) previewsOf(apps) else emptyMap(),
-                if (summary) summaryOf(apps) else null
+                if (summary) summaryOf(apps) else null,
+                profileName = profileName
             ),
             editing,
             HomeActions(
@@ -559,6 +586,35 @@ class ScreenshotTest {
     }
 
     private companion object {
+        fun app(label: String) =
+            InstalledApp(AppKey("pkg.$label", "Main", UserProfileKind.PERSONAL), label)
+
+        fun profile(id: Long, name: String, days: Set<DayOfWeek>, start: Int, end: Int) =
+            FavoriteProfile(id, name, days, LocalTime.of(start, 0), LocalTime.of(end, 0), true)
+
+        val PROFILES = ProfilesUiState(
+            listOf(
+                ProfileRow(
+                    profile(DEFAULT_PROFILE_ID, "Tous les jours", DayOfWeek.entries.toSet(), 0, 0),
+                    listOf(app("WhatsApp"), app("Notes"))
+                ),
+                ProfileRow(
+                    profile(2, "Travail", DayOfWeek.entries.take(5).toSet(), 8, 18),
+                    listOf(app("Gmail"), app("Agenda"), app("Notes"))
+                ),
+                ProfileRow(
+                    profile(3, "Soir", DayOfWeek.entries.toSet(), 18, 23),
+                    listOf(app("WhatsApp"), app("Spotify"), app("Cartes"))
+                ),
+                ProfileRow(
+                    profile(4, "Week-end", DayOfWeek.entries.takeLast(2).toSet(), 0, 0),
+                    listOf(app("Photos"), app("Cartes"), app("YouTube"))
+                )
+            ),
+            activeId = 3,
+            automatic = true
+        )
+
         val FAVORITE_USES = mapOf(
             "WhatsApp" to 42,
             "Gmail" to 25,

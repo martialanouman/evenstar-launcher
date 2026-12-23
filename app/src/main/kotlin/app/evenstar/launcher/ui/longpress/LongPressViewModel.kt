@@ -11,7 +11,7 @@ import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.apps.LongPressMenu
 import app.evenstar.domain.favorites.AddFavorite
 import app.evenstar.domain.favorites.RemoveFavorite
-import app.evenstar.domain.profiles.DEFAULT_PROFILE_ID
+import app.evenstar.domain.profiles.ActiveProfile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,6 +25,7 @@ class LongPressViewModel(
     private val shortcuts: AppShortcuts,
     private val addFavorite: AddFavorite,
     private val removeFavorite: RemoveFavorite,
+    private val activeProfile: ActiveProfile,
     private val uninstaller: AppUninstaller,
     private val appInfo: AppInfoOpener
 ) : ViewModel() {
@@ -34,7 +35,7 @@ class LongPressViewModel(
     fun onLongPress(app: InstalledApp) {
         viewModelScope.launch {
             _state.value =
-                LongPressUiState(app, buildMenu(app, DEFAULT_PROFILE_ID))
+                LongPressUiState(app, buildMenu(app, activeProfile.id()))
         }
     }
 
