@@ -125,7 +125,8 @@ fun HomeScreen(
                     TextButton(onClick = actions.onDoneEditing) {
                         Text(
                             stringResource(R.string.done),
-                            color = MaterialTheme.colorScheme.primary,
+                            // Petit texte sur le fond d'écran : l'accent n'y atteint pas 4,5:1.
+                            color = MaterialTheme.colorScheme.onBackground,
                             fontWeight = FontWeight.SemiBold
                         )
                     }

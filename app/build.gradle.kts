@@ -23,7 +23,7 @@ android {
         minSdk = 35
         targetSdk = 37
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
     }
 
     signingConfigs {
@@ -40,7 +40,12 @@ android {
     buildTypes {
         val evenstar = signingConfigs.findByName("evenstar") ?: signingConfigs.getByName("debug")
         debug { signingConfig = evenstar }
-        release { signingConfig = evenstar }
+        release {
+            signingConfig = evenstar
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
     }
 
     buildFeatures {
