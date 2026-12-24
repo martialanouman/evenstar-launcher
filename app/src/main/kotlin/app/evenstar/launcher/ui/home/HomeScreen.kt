@@ -140,6 +140,8 @@ fun HomeScreen(
                     }
                 }
             }
+            // Petit écran : l'heure réduite laisse la place aux favoris.
+            if (!compact) state.nextEvent?.let { AgendaLine(it, contrast) }
             if (!editing) {
                 state.profileName?.let { ProfileChip(it, actions.onShowProfiles) }
                 state.summary?.let { SummaryChip(it, actions.onShowSummary) }

@@ -1,5 +1,6 @@
 package app.evenstar.launcher.ui.settings
 
+import android.Manifest
 import android.app.NotificationManager
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
@@ -43,7 +44,9 @@ class SettingsSheetTest {
         settings: Settings = Settings(),
         page: SettingsPage? = null,
         contactsAccess: ContactsAccess = ContactsAccess.NONE,
-        pause: PauseSettingsState = PauseSettingsState()
+        pause: PauseSettingsState = PauseSettingsState(),
+        calendarGranted: Boolean = true,
+        calendarDenied: Boolean = false
     ) = compose.setContent {
         EvenstarTheme(dark = true) {
             Box(Modifier.fillMaxSize()) {
@@ -72,11 +75,16 @@ class SettingsSheetTest {
                         onOpenAccessibility = { events += "accessibility" },
                         onNotificationPreviews = { events += "previews $it" },
                         onOpenNotificationAccess = { events += "notification access" },
-                        onOpenProfiles = { events += "profiles" }
+                        onOpenProfiles = { events += "profiles" },
+                        onCalendarOptIn = {
+                            events += "calendar $it"
+                            calendarGranted
+                        }
                     ),
                     page = page,
                     contactsAccess = contactsAccess,
-                    pause = pause
+                    pause = pause,
+                    calendarDenied = calendarDenied
                 )
             }
         }
@@ -178,6 +186,28 @@ class SettingsSheetTest {
         compose.onNodeWithText("Annuler").performClick()
 
         assertEquals(listOf("explained"), events)
+    }
+
+    @Test
+    fun `agenda switch without permission asks Android`() {
+        show(page = SettingsPage.HOME, calendarGranted = false)
+
+        compose.onNodeWithText("Agenda").performClick()
+
+        assertEquals(listOf("calendar true"), events)
+        assertEquals(
+            listOf(Manifest.permission.READ_CALENDAR),
+            shadowOf(compose.activity).lastRequestedPermission?.requestedPermissions?.toList()
+        )
+    }
+
+    @Test
+    fun `refused agenda leads to Android settings`() {
+        show(page = SettingsPage.HOME, calendarDenied = true)
+
+        compose.onNodeWithText("Agenda non autorisé").performScrollTo().performClick()
+
+        assertEquals(listOf("app details"), events)
     }
 
     @Test

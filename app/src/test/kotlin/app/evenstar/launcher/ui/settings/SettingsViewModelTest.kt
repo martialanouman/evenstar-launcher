@@ -4,6 +4,7 @@ import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.UserProfileKind
 import app.evenstar.domain.fakes.FakeAppCatalog
+import app.evenstar.domain.fakes.FakeCalendarSource
 import app.evenstar.domain.fakes.FakeClock
 import app.evenstar.domain.fakes.FakeContactsSource
 import app.evenstar.domain.fakes.InMemoryKeywordStore
@@ -43,6 +44,7 @@ class SettingsViewModelTest {
     private val keywords = InMemoryKeywordStore()
     private val history = InMemorySearchHistoryStore()
     private val contacts = FakeContactsSource(permission = PermissionStatus.DENIED)
+    private val calendar = FakeCalendarSource(permission = PermissionStatus.DENIED)
     private val vm by lazy {
         SettingsViewModel(
             store,
@@ -50,6 +52,7 @@ class SettingsViewModelTest {
             keywords,
             SetSearchHistoryEnabled(store, history),
             contacts,
+            calendar,
             FakeAppCatalog(listOf(youtube, agenda)),
             pauseRules,
             PauseCounters(pauseEvents, FakeClock(Instant.parse("2026-12-22T10:00:00Z")))
@@ -197,6 +200,44 @@ class SettingsViewModelTest {
 
         assertEquals(ContactsAccess.DENIED, vm.contactsAccess.value)
         assertFalse(store.settings.value.contactsOptIn)
+    }
+
+    @Test
+    fun `calendar without permission asks Android, then turns on once granted`() {
+        assertFalse(vm.onCalendarOptIn(true))
+        assertFalse(store.settings.value.calendarOptIn)
+
+        calendar.permission = PermissionStatus.GRANTED
+        vm.onCalendarPermission(true)
+
+        assertTrue(store.settings.value.calendarOptIn)
+        assertFalse(vm.calendarDenied.value)
+    }
+
+    @Test
+    fun `calendar refused shows the denied state`() {
+        vm.onCalendarOptIn(true)
+        vm.onCalendarPermission(false)
+
+        assertTrue(vm.calendarDenied.value)
+        assertFalse(store.settings.value.calendarOptIn)
+    }
+
+    @Test
+    fun `calendar permission removed in Android turns the opt-in off`() {
+        runTest { store.update { it.copy(calendarOptIn = true) } }
+
+        assertTrue(vm.calendarDenied.value)
+        assertFalse(store.settings.value.calendarOptIn)
+    }
+
+    @Test
+    fun `calendar turns off without asking`() {
+        calendar.permission = PermissionStatus.GRANTED
+        runTest { store.update { it.copy(calendarOptIn = true) } }
+
+        assertTrue(vm.onCalendarOptIn(false))
+        assertFalse(store.settings.value.calendarOptIn)
     }
 
     @Test

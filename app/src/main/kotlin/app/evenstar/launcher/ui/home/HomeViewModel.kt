@@ -6,6 +6,8 @@ import app.evenstar.domain.apps.AppCatalog
 import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.apps.LaunchApp
 import app.evenstar.domain.apps.LaunchOrigin
+import app.evenstar.domain.calendar.NextEvent
+import app.evenstar.domain.calendar.NextEventLine
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.Clock
 import app.evenstar.domain.common.EvenstarRules
@@ -40,7 +42,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class HomeUiState(
@@ -55,7 +60,9 @@ data class HomeUiState(
     val summary: SummaryBadge? = null,
     val summaryApps: List<SummaryEntry> = emptyList(),
     /** Nom du profil de favoris en cours, sur la pastille. */
-    val profileName: String? = null
+    val profileName: String? = null,
+    /** null : agenda coupé, refusé par Android ou vide pour 24 h. */
+    val nextEvent: NextEventLine? = null
 )
 
 /** Une ligne du résumé : « YouTube · 3 ». [label] null : app système, sans icône dans le tiroir. */
@@ -80,7 +87,8 @@ class HomeViewModel(
     settings: SettingsStore,
     feed: NotificationFeed,
     private val notificationActions: NotificationActions,
-    private val activeProfile: ActiveProfile
+    private val activeProfile: ActiveProfile,
+    private val nextEvent: NextEvent
 ) : ViewModel() {
 
     private val attachPreviews = AttachPreviews()
@@ -110,6 +118,19 @@ class HomeViewModel(
         items.filter(UrgencyClassifier::isUrgent).distinctBy { it.packageName to it.profile }.size
     }
 
+    /** Relu chaque minute et au retour sur l'accueil : l'agenda change hors d'Evenstar. */
+    private val agendaRefreshes = MutableStateFlow(0)
+
+    private val agenda = combine(
+        time,
+        settings.settings.map { it.calendarOptIn }.distinctUntilChanged(),
+        agendaRefreshes
+    ) { _, optIn, _ -> optIn }
+        .mapLatest { optIn -> if (optIn) nextEvent() else null }
+        .distinctUntilChanged()
+        // L'accueil n'attend pas l'agenda.
+        .onStart { emit(null) }
+
     val state: StateFlow<HomeUiState> = combine(
         time,
         observeHomeLayout(favoritesHeightDp, fontScale, urgentApps),
@@ -118,6 +139,7 @@ class HomeViewModel(
         catalog.apps
     ) { time, layout, pending, items, apps -> uiState(time, layout, pending, items, apps) }
         .combine(activeProfile.profile) { state, profile -> state.copy(profileName = profile.name) }
+        .combine(agenda) { state, line -> state.copy(nextEvent = line) }
         .stateIn(viewModelScope, WhileUiSubscribed, HomeUiState(currentTime()))
 
     /** App dont le retrait est encore annulable. */
@@ -146,6 +168,7 @@ class HomeViewModel(
     /** Retour sur l'accueil. */
     fun onResume() {
         activeProfile.refresh()
+        agendaRefreshes.update { it + 1 }
         viewModelScope.launch { purgeOldLaunchEvents() }
     }
 

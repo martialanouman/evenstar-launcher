@@ -15,6 +15,8 @@ import app.evenstar.domain.apps.CleanUpUninstalledApp
 import app.evenstar.domain.apps.LaunchApp
 import app.evenstar.domain.apps.PackageCleaner
 import app.evenstar.domain.apps.PackageEvents
+import app.evenstar.domain.calendar.CalendarSource
+import app.evenstar.domain.calendar.NextEvent
 import app.evenstar.domain.common.Clock
 import app.evenstar.domain.common.ExternalActions
 import app.evenstar.domain.drawer.BuildDrawerSections
@@ -63,6 +65,7 @@ import app.evenstar.launcher.adapter.persistence.room.RoomProfileStore
 import app.evenstar.launcher.adapter.persistence.room.RoomSearchHistoryStore
 import app.evenstar.launcher.adapter.safety.SharedPrefsCrashLog
 import app.evenstar.launcher.adapter.system.AndroidSettingsCatalog
+import app.evenstar.launcher.adapter.system.CalendarContractSource
 import app.evenstar.launcher.adapter.system.ContactsContractSource
 import app.evenstar.launcher.adapter.system.DefaultDockResolver
 import app.evenstar.launcher.adapter.system.IntentExternalActions
@@ -143,6 +146,8 @@ class AppContainer(context: Context) {
     val recordSearch = RecordSearch(searchHistory, settings, clock)
     val setSearchHistoryEnabled = SetSearchHistoryEnabled(settings, searchHistory)
     val contacts: ContactsSource = ContactsContractSource(context, Dispatchers.IO)
+    val calendar: CalendarSource = CalendarContractSource(context, Dispatchers.IO, clock)
+    val nextEvent = NextEvent(calendar, clock)
     val search = Search(
         listOf(
             HistorySearchProvider(searchHistory),

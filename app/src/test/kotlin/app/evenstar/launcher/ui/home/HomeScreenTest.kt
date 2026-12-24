@@ -9,6 +9,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import app.evenstar.domain.apps.InstalledApp
+import app.evenstar.domain.calendar.EventDay
+import app.evenstar.domain.calendar.NextEventLine
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.UserProfileKind
 import app.evenstar.domain.home.DockApp
@@ -25,6 +27,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class HomeScreenTest {
@@ -133,6 +136,45 @@ class HomeScreenTest {
         compose.onNodeWithText("Résumé de 18:00 · 2 non urgentes").performClick()
 
         assertEquals(listOf("summary"), notified)
+    }
+
+    private val dentist = HomeUiState(
+        LocalTime.NOON,
+        nextEvent = NextEventLine("Dentiste", EventDay.TODAY, LocalTime.of(14, 30))
+    )
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp")
+    fun `agenda line shows the next event under the clock`() {
+        show(dentist)
+
+        compose.onNodeWithText("14:30 · Dentiste").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp")
+    fun `agenda line reads all-day and tomorrow events`() {
+        show(dentist.copy(nextEvent = NextEventLine("Congé", EventDay.TODAY, null)))
+        compose.onNodeWithText("Aujourd'hui · Congé").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp")
+    fun `agenda line marks tomorrow`() {
+        show(
+            dentist.copy(
+                nextEvent = NextEventLine("Dentiste", EventDay.TOMORROW, LocalTime.of(9, 0))
+            )
+        )
+        compose.onNodeWithText("Demain 09:00 · Dentiste").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp")
+    fun `small screen hides line`() {
+        show(dentist)
+
+        compose.onNodeWithText("14:30 · Dentiste").assertDoesNotExist()
     }
 
     @Test

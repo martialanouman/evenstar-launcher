@@ -22,6 +22,8 @@ import app.evenstar.domain.apps.AppShortcut
 import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.apps.LaunchOrigin
 import app.evenstar.domain.apps.LongPressMenu
+import app.evenstar.domain.calendar.EventDay
+import app.evenstar.domain.calendar.NextEventLine
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.EvenstarRules
 import app.evenstar.domain.common.UserProfileKind
@@ -283,6 +285,19 @@ class ScreenshotTest {
 
     @Test
     @Config(qualifiers = "w390dp-h844dp$DEVICE")
+    fun agenda() = capture("home_390x844_agenda") {
+        Home(profileName = "Tous les jours", nextEvent = DENTIST)
+    }
+
+    /** Petit écran : heure réduite, sans ligne d'agenda. */
+    @Test
+    @Config(qualifiers = "w360dp-h640dp$DEVICE")
+    fun smallAgenda() = capture("home_360x640_agenda") {
+        Home(profileName = "Tous les jours", nextEvent = DENTIST)
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp$DEVICE")
     fun profiles() = capture("home_390x844_profiles") {
         Box(Modifier.fillMaxSize()) {
             Home(profileName = "Soir")
@@ -503,7 +518,8 @@ class ScreenshotTest {
         editing: Boolean = false,
         previews: Boolean = false,
         summary: Boolean = false,
-        profileName: String? = null
+        profileName: String? = null,
+        nextEvent: NextEventLine? = null
     ) {
         var area by remember { mutableStateOf(0f to 1f) }
         val apps = (FAVORITE_USES.keys + DOCK_APPS.values + FREQUENT_USES.keys).map {
@@ -532,7 +548,8 @@ class ScreenshotTest {
                 layout.dock,
                 if (previews) previewsOf(apps) else emptyMap(),
                 if (summary) summaryOf(apps) else null,
-                profileName = profileName
+                profileName = profileName,
+                nextEvent = nextEvent
             ),
             editing,
             HomeActions(
@@ -591,6 +608,8 @@ class ScreenshotTest {
 
         fun profile(id: Long, name: String, days: Set<DayOfWeek>, start: Int, end: Int) =
             FavoriteProfile(id, name, days, LocalTime.of(start, 0), LocalTime.of(end, 0), true)
+
+        val DENTIST = NextEventLine("Dentiste", EventDay.TODAY, LocalTime.of(14, 30))
 
         val PROFILES = ProfilesUiState(
             listOf(

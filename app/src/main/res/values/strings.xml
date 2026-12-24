@@ -231,6 +231,15 @@
     <string name="notification_access_off_summary">Pas d\'aperçus. Autoriser Evenstar dans Android</string>
     <string name="profiles">Profils</string>
     <string name="profiles_intro">Chaque profil a ses favoris. Les plus utilisés restent en grand.</string>
+    <string name="agenda_at">%1$s · %2$s</string>
+    <string name="agenda_tomorrow_at">Demain %1$s · %2$s</string>
+    <string name="agenda_today">Aujourd\'hui · %1$s</string>
+    <string name="agenda_tomorrow">Demain · %1$s</string>
+    <string name="agenda_untitled">Sans titre</string>
+    <string name="agenda">Agenda</string>
+    <string name="agenda_summary">Prochain rendez-vous des 24 h, sous l\'heure. Autorisation Android requise.</string>
+    <string name="calendar_denied">Agenda non autorisé</string>
+    <string name="calendar_denied_summary">Tu as refusé l\'accès. Tu peux le donner dans les réglages d\'Android.</string>
     <string name="profile_chip">Profil %1$s. Changer de profil</string>
     <string name="profiles_automatic">Changer selon l\'horaire</string>
     <string name="profiles_automatic_summary">Sinon, tu choisis à la main.</string>

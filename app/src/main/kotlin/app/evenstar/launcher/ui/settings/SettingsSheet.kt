@@ -116,7 +116,10 @@ data class SettingsActions(
     val onOpenAccessibility: () -> Unit = {},
     val onNotificationPreviews: (Boolean) -> Unit = {},
     val onOpenNotificationAccess: () -> Unit = {},
-    val onOpenProfiles: () -> Unit = {}
+    val onOpenProfiles: () -> Unit = {},
+    /** false : l'autorisation Android manque, la feuille la demande. */
+    val onCalendarOptIn: (Boolean) -> Boolean = { true },
+    val onCalendarPermission: (Boolean) -> Unit = {}
 )
 
 /**
@@ -133,7 +136,8 @@ fun BoxScope.SettingsSheet(
     page: SettingsPage? = null,
     contactsAccess: ContactsAccess = ContactsAccess.NONE,
     pause: PauseSettingsState = PauseSettingsState(),
-    profileName: String? = null
+    profileName: String? = null,
+    calendarDenied: Boolean = false
 ) {
     val window = LocalWindowInfo.current.containerSize.height
     val maxHeight =
@@ -160,7 +164,7 @@ fun BoxScope.SettingsSheet(
             )
             when (page) {
                 SettingsPage.APPEARANCE -> AppearancePage(settings, dark, time, actions)
-                SettingsPage.HOME -> HomePage(settings, actions)
+                SettingsPage.HOME -> HomePage(settings, calendarDenied, actions)
                 SettingsPage.SEARCH -> SearchPage(settings, keywords, contactsAccess, actions)
                 SettingsPage.PAUSE -> PauseSettingsPage(settings, pause, actions)
             }
@@ -267,13 +271,33 @@ private fun AppearancePage(
 }
 
 @Composable
-private fun HomePage(settings: Settings, actions: SettingsActions) {
+private fun HomePage(settings: Settings, calendarDenied: Boolean, actions: SettingsActions) {
     SwitchRow(
         stringResource(R.string.dock),
         stringResource(R.string.dock_summary),
         settings.dockEnabled,
         actions.onDockEnabled
     )
+    val request = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+        actions.onCalendarPermission
+    )
+    SwitchRow(
+        stringResource(R.string.agenda),
+        stringResource(R.string.agenda_summary),
+        settings.calendarOptIn
+    ) {
+        if (!actions.onCalendarOptIn(it)) request.launch(Manifest.permission.READ_CALENDAR)
+    }
+    if (calendarDenied) {
+        LinkRow(
+            stringResource(R.string.calendar_denied),
+            stringResource(R.string.calendar_denied_summary),
+            actions.onOpenAppDetails,
+            divider = false,
+            icon = EvenstarIcons.ExternalLink
+        )
+    }
     NotificationPreviews(settings.notificationPreviews, actions)
     OutlinedButton(
         onClick = actions.onManageFavorites,

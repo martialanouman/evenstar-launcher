@@ -3,10 +3,15 @@ package app.evenstar.launcher.ui.home
 import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.apps.LaunchApp
 import app.evenstar.domain.apps.LaunchOrigin
+import app.evenstar.domain.calendar.CalendarEvent
+import app.evenstar.domain.calendar.EventDay
+import app.evenstar.domain.calendar.NextEvent
+import app.evenstar.domain.calendar.NextEventLine
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.EvenstarRules
 import app.evenstar.domain.common.UserProfileKind
 import app.evenstar.domain.fakes.FakeAppCatalog
+import app.evenstar.domain.fakes.FakeCalendarSource
 import app.evenstar.domain.fakes.FakeClock
 import app.evenstar.domain.fakes.FakeNotificationFeed
 import app.evenstar.domain.fakes.InMemoryFavoriteStore
@@ -34,6 +39,7 @@ import java.time.Instant
 import java.time.LocalTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -56,6 +62,7 @@ class HomeViewModelTest {
     private val pauses = mutableListOf<Triple<AppKey, LaunchOrigin, Duration>>()
     private val settings = InMemorySettingsStore(Settings(notificationPreviews = true))
     private val notifications = FakeNotificationFeed()
+    private val calendar = FakeCalendarSource()
 
     // Le délai d'annulation n'avance jamais : le retrait reste en attente.
     private val profiles = InMemoryProfileStore()
@@ -93,7 +100,8 @@ class HomeViewModelTest {
             settings,
             notifications,
             notifications,
-            active
+            active,
+            NextEvent(calendar, clock)
         )
     }
 
@@ -144,6 +152,44 @@ class HomeViewModelTest {
         vm.onResume()
 
         assertEquals("Tous les jours", vm.state.value.profileName)
+    }
+
+    private val dentist = CalendarEvent(
+        "Dentiste",
+        now + Duration.ofHours(4),
+        now + Duration.ofHours(5),
+        allDay = false
+    )
+
+    @Test
+    fun `agenda line shows the next event once opted in`() = runTest {
+        calendar.events = listOf(dentist)
+        settings.update { it.copy(calendarOptIn = true) }
+
+        assertEquals(
+            NextEventLine("Dentiste", EventDay.TODAY, LocalTime.of(13, 15)),
+            vm().state.first { it.nextEvent != null }.nextEvent
+        )
+    }
+
+    @Test
+    fun `agenda line hidden without opt-in`() = runTest {
+        calendar.events = listOf(dentist)
+
+        assertEquals(null, vm().state.value.nextEvent)
+    }
+
+    @Test
+    fun `agenda line refreshed on resume`() = runTest {
+        settings.update { it.copy(calendarOptIn = true) }
+        val vm = vm()
+        // Abonné sans laisser passer le temps : seule la reprise relit l'agenda.
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+
+        calendar.events = listOf(dentist)
+        vm.onResume()
+
+        assertEquals("Dentiste", vm.state.value.nextEvent?.title)
     }
 
     @Test
