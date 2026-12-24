@@ -110,6 +110,15 @@ class SearchScreenTest {
     }
 
     @Test
+    fun `app result shows its name without initial`() {
+        show()
+        field.performTextInput("wa")
+
+        compose.onNodeWithText("WhatsApp").assertExists()
+        compose.onNodeWithText("W").assertDoesNotExist()
+    }
+
+    @Test
     fun `actions button opens the app menu`() {
         show()
         field.performTextInput("wa")
