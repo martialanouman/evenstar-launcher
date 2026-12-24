@@ -11,7 +11,7 @@ Téléphone cible : Samsung Galaxy S24 Ultra (One UI 7 ou plus, Android 15 ou pl
 
 ### 1.1 Périmètre v1 (confirmé)
 
-- **Accueil** : heure, agenda, favoris triés et dimensionnés selon l'usage, 1 ou 2 apps fréquentes, dock adaptatif.
+- **Accueil** : heure, agenda, favoris triés et dimensionnés selon l'usage, dock adaptatif.
 - **Tiroir A-Z** avec rampe de lettres et récents.
 - **Recherche façon Raycast** : apps, calcul, unités, euro/FCFA, mots-clés, web, contacts et réglages système en opt-in, historique désactivable.
 - **Notifications** (opt-in) : aperçus, résumé de 18:00, réponse rapide.
@@ -128,7 +128,7 @@ evenstar-launcher/
 │   │   ├── apps/            InstalledApp, AppCatalog, AppLauncher, ports d'apps
 │   │   ├── usage/           LaunchEvent, LaunchEventStore, UsageScores
 │   │   ├── favorites/       Favorite, FavoriteStore, cas d'usage favoris
-│   │   ├── home/            HomeLayout, ComputeHomeLayout (capacité, tri, taille, dock, fréquentes)
+│   │   ├── home/            HomeLayout, ComputeHomeLayout (capacité, tri, taille, dock)
 │   │   ├── drawer/          DrawerSections (groupement A-Z, récents)
 │   │   ├── search/          SearchProvider, SearchResult, Calculator, UnitConverter, providers…
 │   │   ├── pause/           PauseRule, PauseEvent, PauseDelayPolicy, PauseGate…
@@ -168,11 +168,11 @@ Paquet racine : `app.evenstar`. `applicationId` : `app.evenstar.launcher`.
 | `AppKey` | `data class AppKey(val packageName: String, val activityName: String, val profile: UserProfileKind)` |
 | `UserProfileKind` | `enum class UserProfileKind { PERSONAL, WORK }` (jamais l'identifiant Android du profil, qui change d'un téléphone à l'autre) |
 | `InstalledApp` | `data class InstalledApp(val key: AppKey, val label: String)` |
-| `LaunchOrigin` | `enum class LaunchOrigin { FAVORITE, DOCK, FREQUENT, DRAWER, SEARCH, NOTIFICATION, SHORTCUT }` |
+| `LaunchOrigin` | `enum class LaunchOrigin { FAVORITE, DOCK, DRAWER, SEARCH, NOTIFICATION, SHORTCUT }` |
 | `LaunchEvent` | `data class LaunchEvent(val key: AppKey, val at: Instant)` |
 | `UsageScores` | `@JvmInline value class UsageScores(val byApp: Map<AppKey, Int>)` + `operator fun get(key): Int` (0 si absent) |
 | `Favorite` | `data class Favorite(val key: AppKey, val profileId: Long, val addedAt: Instant)` |
-| `HomeLayout` | `data class HomeLayout(val favorites: List<SizedFavorite>, val hiddenFavoriteCount: Int, val frequent: List<InstalledApp>, val dock: List<InstalledApp>?)` |
+| `HomeLayout` | `data class HomeLayout(val favorites: List<SizedFavorite>, val hiddenFavoriteCount: Int, val dock: List<InstalledApp>?)` |
 | `SizedFavorite` | `data class SizedFavorite(val app: InstalledApp, val score: Int, val textSizeSp: Float)` |
 | `PauseRule`, `PauseEvent`, `PauseOutcome` | `PauseEvent(key, at, outcome: PauseOutcome { GAVE_UP, OPENED }, intention: String?, durationMinutes: Int?)` |
 | `FavoriteProfile` | `data class FavoriteProfile(val id: Long, val name: String, val days: Set<DayOfWeek>, val start: LocalTime, val end: LocalTime, val enabled: Boolean)` |
@@ -193,7 +193,6 @@ Toutes les constantes vivent dans un seul objet, `app.evenstar.domain.common.Eve
 | `FAVORITE_TEXT_MIN_SP` / `MAX_SP` | 20 / 40 |
 | `DOCK_MIN_FAVORITES` | 6 (dock affiché seulement s'il reste au moins 6 favoris) |
 | `DOCK_SIZE` | 4 |
-| `FREQUENT_COUNT` | 2 |
 | `RECENTS_COUNT` | 5 |
 | `UNDO_WINDOW` | 5 s |
 | `PAUSE_STEP` / `PAUSE_MAX` | +2 s par ouverture du jour / 30 s |
@@ -242,7 +241,7 @@ Chaque cas d'usage est une classe avec une méthode `operator fun invoke(...)`, 
 |---|---|
 | `ComputeFavoriteCapacity(availableHeightDp: Float, fontScale: Float): Int` | `floor(h / (48 × fontScale))` borné à [5, 10] |
 | `SortAndSizeFavorites(apps, scores): List<SizedFavorite>` | score croissant de haut en bas, taille `20 + 20 × score / maxScore` ; égalité départagée par libellé (Collator français) ; tous à 20 sp si `maxScore == 0` |
-| `ComputeHomeLayout(...)` | assemble capacité, favoris visibles/masqués, dock (si ≥ 6 favoris visibles), 2 apps fréquentes |
+| `ComputeHomeLayout(...)` | assemble capacité, favoris visibles/masqués, dock (si ≥ 6 favoris visibles) |
 | `ObserveHomeLayout` | combine `AppCatalog`, `FavoriteStore`, `LaunchEventStore.scoresSince(now − 30 j)`, profil actif, réglages |
 | `LaunchApp(key, origin)` | passe par `PauseGate` ; si pas de pause, lance et enregistre l'ouverture |
 | `PurgeOldLaunchEvents` | supprime les ouvertures de plus de 30 jours (appelé à chaque retour sur l'accueil, au plus une fois par jour) |
@@ -300,7 +299,7 @@ JSON versionné (`schemaVersion: 1`) : réglages, favoris, profils, règles de p
 Rappel des comportements validés dans les maquettes ; le « comment » est dans les ports et cas d'usage ci-dessus.
 
 - **Devenir le launcher** : premier lancement en 4 écrans, demande du rôle via `RoleManager.createRequestRoleIntent(ROLE_HOME)` ; refus → écran « Choisir l'écran par défaut » vers les réglages Android. `<queries>` sur `MAIN/LAUNCHER`, pas de `QUERY_ALL_PACKAGES`.
-- **Accueil** : favoris triés (plus utilisé en bas, près du pouce) et dimensionnés de 20 à 40 sp, capacité 5 à 10 calculée avec `BoxWithConstraints`, favoris en trop masqués (les moins utilisés), « Gérer les favoris » affiche « 5 / 7 », retrait annulable 5 s. Dock de 4 apps si ≥ 6 favoris visibles, sinon ses apps redeviennent éligibles aux fréquentes. 2 apps fréquentes non favorites. Agenda : prochain événement des 24 h si `READ_CALENDAR`.
+- **Accueil** : favoris triés (plus utilisé en bas, près du pouce) et dimensionnés de 20 à 40 sp, capacité 5 à 10 calculée avec `BoxWithConstraints`, favoris en trop masqués (les moins utilisés), « Gérer les favoris » affiche « 5 / 7 », retrait annulable 5 s. Dock de 4 apps si ≥ 6 favoris visibles. Pas de rangée d'apps fréquentes : les apps hors favoris s'ouvrent par le tiroir ou la recherche. Agenda : prochain événement des 24 h si `READ_CALENDAR`.
 - **Appui long** : raccourcis de l'app (si Evenstar est l'accueil par défaut), puis favori, infos, désinstaller.
 - **Tiroir A-Z** : `LazyColumn` + `stickyHeader`, 5 récents en tête (masqués si vide), rampe de lettres avec bulle et vibration légère.
 - **Recherche** : focus et clavier à l'ouverture, débounce 30 ms avec `flatMapLatest`, Entrée = action principale, menu « Actions » (appeler, écrire, ajouter aux favoris). Fournisseurs : apps (flou, initiales), calcul, unités, FCFA, mots-clés, contacts (opt-in, chargés à l'ouverture), réglages système (opt-in), historique (champ vide), web (toujours en dernier).

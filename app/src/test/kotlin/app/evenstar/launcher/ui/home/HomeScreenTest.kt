@@ -1,5 +1,8 @@
 package app.evenstar.launcher.ui.home
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -8,6 +11,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
 import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.calendar.EventDay
 import app.evenstar.domain.calendar.NextEventLine
@@ -39,8 +43,6 @@ class HomeScreenTest {
     private val removed = mutableListOf<AppKey>()
     private var managed = 0
     private val docked = mutableListOf<AppKey>()
-    private val frequent = mutableListOf<AppKey>()
-    private val promoted = mutableListOf<AppKey>()
     private val pressed = mutableListOf<String>()
     private val notified = mutableListOf<String>()
 
@@ -55,8 +57,6 @@ class HomeScreenTest {
         onRemoveFavorite = { removed += it },
         onFavoritesArea = { _, _ -> },
         onDockClick = { docked += it },
-        onFrequentClick = { frequent += it },
-        onAddFavorite = { promoted += it },
         onLongPress = { pressed += it.label },
         onShowNotification = { notified += "show ${it.packageName}" },
         onShowSummary = { notified += "summary" },
@@ -105,6 +105,18 @@ class HomeScreenTest {
         compose.onNodeWithContentDescription("Effacer les notifications de WhatsApp").performClick()
 
         assertEquals(listOf("show pkg.WhatsApp", "clear pkg.WhatsApp"), notified)
+    }
+
+    /** Le panneau emoji de GBoard écrase l'accueil derrière la réponse rapide. */
+    @Test
+    fun `preview survives a home squeezed to no height`() {
+        compose.setContent {
+            EvenstarTheme(dark = true) {
+                Box(Modifier.height(0.dp)) { HomeScreen(withPreview(), false, actions) }
+            }
+        }
+
+        compose.waitForIdle()
     }
 
     @Test
@@ -246,39 +258,22 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `dock and frequent apps report their key`() {
+    fun `dock apps report their key`() {
         val phone = app("Téléphone")
-        val notes = app("Notes")
-        show(
-            HomeUiState(
-                LocalTime.NOON,
-                frequent = listOf(notes),
-                dock = listOf(DockApp(DockRole.PHONE, phone))
-            )
-        )
+        show(HomeUiState(LocalTime.NOON, dock = listOf(DockApp(DockRole.PHONE, phone))))
 
         compose.onNodeWithContentDescription("Téléphone").performClick()
-        compose.onNodeWithText("Notes").performClick()
-        compose.onNodeWithContentDescription("Ajouter Notes aux favoris").performClick()
 
         assertEquals(listOf(phone.key), docked)
-        assertEquals(listOf(notes.key), frequent)
-        assertEquals(listOf(notes.key), promoted)
     }
 
     @Test
-    fun `long press on favorite, frequent and dock reports the app`() {
-        show(
-            withFavorites(1).copy(
-                frequent = listOf(app("Notes")),
-                dock = listOf(DockApp(DockRole.PHONE, app("Téléphone")))
-            )
-        )
+    fun `long press on favorite and dock reports the app`() {
+        show(withFavorites(1).copy(dock = listOf(DockApp(DockRole.PHONE, app("Téléphone")))))
 
         compose.onNodeWithText("App 1").performTouchInput { longClick() }
-        compose.onNodeWithText("Notes").performTouchInput { longClick() }
         compose.onNodeWithContentDescription("Téléphone").performTouchInput { longClick() }
 
-        assertEquals(listOf("App 1", "Notes", "Téléphone"), pressed)
+        assertEquals(listOf("App 1", "Téléphone"), pressed)
     }
 }

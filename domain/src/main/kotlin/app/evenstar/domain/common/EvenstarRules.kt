@@ -19,10 +19,8 @@ object EvenstarRules {
     const val DOCK_SIZE = 4
 
     // Hauteurs fixes sous les favoris (dp), retirées de la zone mesurée de l'accueil.
-    const val FREQUENT_ROW_HEIGHT_DP = 58f
     const val ALL_APPS_ROW_HEIGHT_DP = 62f
     const val DOCK_ROW_HEIGHT_DP = 66f
-    const val FREQUENT_COUNT = 2
     const val RECENTS_COUNT = 5
 
     /** Agenda : prochain événement des 24 h. */

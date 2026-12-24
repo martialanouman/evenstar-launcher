@@ -45,8 +45,6 @@ object EvenstarIcons {
             "15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z",
         stroke = LIGHT_STROKE
     )
-    val Trending = icon("m22 7-8.5 8.5-5-5L2 17M16 7h6v6")
-    val Plus = icon("M12 5v14M5 12h14", stroke = 2.2f)
     private const val STAR =
         "M12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26Z"
     val Star = icon(STAR, filled = true)

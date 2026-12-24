@@ -11,7 +11,6 @@ import app.evenstar.domain.calendar.NextEventLine
 import app.evenstar.domain.common.AppKey
 import app.evenstar.domain.common.Clock
 import app.evenstar.domain.common.EvenstarRules
-import app.evenstar.domain.favorites.AddFavorite
 import app.evenstar.domain.favorites.RemoveFavorite
 import app.evenstar.domain.home.DockApp
 import app.evenstar.domain.home.HomeLayout
@@ -52,7 +51,6 @@ data class HomeUiState(
     val time: LocalTime,
     val favorites: List<SizedFavorite> = emptyList(),
     val hiddenFavoriteCount: Int = 0,
-    val frequent: List<InstalledApp> = emptyList(),
     /** null : dock masqué. */
     val dock: List<DockApp>? = null,
     val previews: Map<AppKey, NotificationPreview> = emptyMap(),
@@ -81,7 +79,6 @@ class HomeViewModel(
     observeHomeLayout: ObserveHomeLayout,
     catalog: AppCatalog,
     private val launchApp: LaunchApp,
-    private val addFavorite: AddFavorite,
     private val removeFavorite: RemoveFavorite,
     private val pause: PauseRequester,
     settings: SettingsStore,
@@ -194,12 +191,6 @@ class HomeViewModel(
 
     fun onDockClick(key: AppKey) = launch(key, LaunchOrigin.DOCK)
 
-    fun onFrequentClick(key: AppKey) = launch(key, LaunchOrigin.FREQUENT)
-
-    fun onAddFavorite(key: AppKey) {
-        viewModelScope.launch { addFavorite(key) }
-    }
-
     fun onRemoveFavorite(key: AppKey) = removeFavorite(key)
 
     fun onUndoRemove() = removeFavorite.undo()
@@ -262,7 +253,6 @@ class HomeViewModel(
             // Retiré à l'écran tout de suite ; « Annuler » le fait revenir.
             layout.favorites.filterNot { it.app.key == pending },
             layout.hiddenFavoriteCount,
-            layout.frequent,
             layout.dock,
             attachPreviews(layout, notifications),
             summary,

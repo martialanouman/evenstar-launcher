@@ -199,14 +199,13 @@ private fun ResultRow(
         is ContactResult -> result.contact.name
         is SystemSettingResult -> result.entry.label
     }
+    // Apps, contacts et réglages : le nom seul, sans initiale.
     val glyph = when (result) {
-        is AppResult -> result.app.label.take(1).uppercase()
-        is WebResult, is HistoryResult -> null
         is KeywordResult -> result.keyword.keyword
         is CalcResult, is ConversionResult -> stringResource(R.string.search_calc_glyph)
-        is ContactResult -> initials(result.contact.name)
-        is SystemSettingResult -> result.entry.label.take(1).uppercase()
+        else -> null
     }
+    val globe = result is WebResult || result is HistoryResult
     val contact = (result as? ContactResult)?.contact
     val longPress = app?.let { onLongPress }
     Row(
@@ -229,28 +228,26 @@ private fun ResultRow(
         horizontalArrangement = Arrangement.spacedBy(EvenstarDimens.ResultGap),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier
-                .size(EvenstarDimens.ResultGlyph)
-                .background(
-                    colors.surfaceVariant,
-                    RoundedCornerShape(EvenstarDimens.ResultGlyphCorner)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            if (glyph != null) {
-                Text(
-                    glyph,
-                    color = colors.onBackground,
-                    fontWeight = FontWeight.SemiBold
-                )
-            } else {
-                Icon(
-                    EvenstarIcons.Globe,
-                    null,
-                    tint = colors.onBackground,
-                    modifier = Modifier.size(EvenstarDimens.StarIcon)
-                )
+        if (glyph != null || globe) {
+            Box(
+                Modifier
+                    .size(EvenstarDimens.ResultGlyph)
+                    .background(
+                        colors.surfaceVariant,
+                        RoundedCornerShape(EvenstarDimens.ResultGlyphCorner)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                if (glyph != null) {
+                    Text(glyph, color = colors.onBackground, fontWeight = FontWeight.SemiBold)
+                } else {
+                    Icon(
+                        EvenstarIcons.Globe,
+                        null,
+                        tint = colors.onBackground,
+                        modifier = Modifier.size(EvenstarDimens.StarIcon)
+                    )
+                }
             }
         }
         Text(
@@ -281,11 +278,3 @@ private fun ResultRow(
         }
     }
 }
-
-/** « Awa Koné » → AK : deux premières initiales au plus. */
-private fun initials(name: String) = name.split(' ')
-    .filter { it.isNotBlank() }
-    .take(MAX_INITIALS)
-    .joinToString("") { it.take(1).uppercase() }
-
-private const val MAX_INITIALS = 2

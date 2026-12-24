@@ -11,7 +11,7 @@ data class HomeInput(
     val installed: List<InstalledApp>,
     val favorites: List<Favorite>,
     val scores: UsageScores,
-    /** Hauteur sous l'heure : favoris, fréquentes, « Toutes les apps » et dock. */
+    /** Hauteur sous l'heure : favoris, « Toutes les apps » et dock. */
     val availableHeightDp: Float,
     val fontScale: Float,
     val dockPackages: Map<DockRole, String> = emptyMap(),
@@ -20,17 +20,15 @@ data class HomeInput(
     val previewRows: Int = 0
 )
 
-/** Favoris visibles (les plus utilisés qui tiennent), dock et apps fréquentes. */
+/** Favoris visibles (les plus utilisés qui tiennent) et dock. */
 class ComputeHomeLayout(
     private val capacity: ComputeFavoriteCapacity,
     private val sortAndSize: SortAndSizeFavorites,
-    private val dockSelection: DockSelection = DockSelection(),
-    private val frequentSelection: FrequentSelection = FrequentSelection()
+    private val dockSelection: DockSelection = DockSelection()
 ) {
     operator fun invoke(input: HomeInput): HomeLayout {
         val installed = input.installed.associateBy { it.key }
-        val favoritesHeight = input.availableHeightDp - EvenstarRules.FREQUENT_ROW_HEIGHT_DP -
-            EvenstarRules.ALL_APPS_ROW_HEIGHT_DP -
+        val favoritesHeight = input.availableHeightDp - EvenstarRules.ALL_APPS_ROW_HEIGHT_DP -
             input.previewRows * EvenstarRules.NOTIFICATION_PREVIEW_HEIGHT_DP
         val withDock = capacity(favoritesHeight - EvenstarRules.DOCK_ROW_HEIGHT_DP, input.fontScale)
         val dock = dockSelection(dockApps(input), withDock, input.dockEnabled)
@@ -42,16 +40,9 @@ class ComputeHomeLayout(
                     .thenBy(FrenchCollation.comparator) { it.label }
             )
             .take(if (dock != null) withDock else capacity(favoritesHeight, input.fontScale))
-        val frequent = frequentSelection(
-            input.installed,
-            input.favorites.map { it.key }.toSet(),
-            dock.orEmpty().map { it.app.key }.toSet(),
-            input.scores
-        )
         return HomeLayout(
             sortAndSize(visible, input.scores),
             apps.size - visible.size,
-            frequent,
             dock
         )
     }

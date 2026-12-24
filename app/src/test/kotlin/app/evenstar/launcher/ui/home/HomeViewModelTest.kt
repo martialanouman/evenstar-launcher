@@ -21,7 +21,6 @@ import app.evenstar.domain.fakes.InMemoryPauseRuleStore
 import app.evenstar.domain.fakes.InMemoryProfileStore
 import app.evenstar.domain.fakes.InMemorySettingsStore
 import app.evenstar.domain.fakes.RecordingAppLauncher
-import app.evenstar.domain.favorites.AddFavorite
 import app.evenstar.domain.favorites.RemoveFavorite
 import app.evenstar.domain.home.ObserveHomeLayout
 import app.evenstar.domain.notifications.NotificationItem
@@ -94,7 +93,6 @@ class HomeViewModelTest {
                 PauseGate(pauseRules, InMemoryPauseEventStore(), InMemorySettingsStore(), clock),
                 clock
             ),
-            AddFavorite(favorites, clock, active),
             removeFavorite,
             PauseRequester { key, origin, delay -> pauses += Triple(key, origin, delay) },
             settings,
@@ -256,13 +254,11 @@ class HomeViewModelTest {
 
         vm.onFavoriteClick(a.key)
         vm.onDockClick(a.key)
-        vm.onFrequentClick(b.key)
 
         assertEquals(
             listOf(
                 a.key to LaunchOrigin.FAVORITE,
-                a.key to LaunchOrigin.DOCK,
-                b.key to LaunchOrigin.FREQUENT
+                a.key to LaunchOrigin.DOCK
             ),
             launcher.launched
         )
@@ -276,19 +272,6 @@ class HomeViewModelTest {
 
         assertEquals(emptyList<Any>(), launcher.launched)
         assertEquals(listOf(Triple(a.key, LaunchOrigin.FAVORITE, Duration.ofSeconds(5))), pauses)
-    }
-
-    @Test
-    fun `frequent app can become a favorite`() = runTest {
-        events.record(LaunchEvent(b.key, now))
-        val vm = vm()
-        assertEquals(listOf(b), vm.state.first { it.frequent.isNotEmpty() }.frequent)
-
-        vm.onAddFavorite(b.key)
-
-        val state = vm.state.first { it.favorites.isNotEmpty() }
-        assertEquals(listOf(b), state.favorites.map { it.app })
-        assertEquals(emptyList<InstalledApp>(), state.frequent)
     }
 
     @Test
@@ -445,7 +428,7 @@ class HomeViewModelTest {
         val vm = vm()
         // Six lignes de favoris tiennent, avec moins d'un aperçu de marge.
         vm.onFavoritesArea(
-            EvenstarRules.FREQUENT_ROW_HEIGHT_DP + EvenstarRules.ALL_APPS_ROW_HEIGHT_DP +
+            EvenstarRules.ALL_APPS_ROW_HEIGHT_DP +
                 6 * EvenstarRules.FAVORITE_ROW_HEIGHT_DP + MARGIN_DP,
             1f
         )
