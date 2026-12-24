@@ -70,6 +70,15 @@ class RoomBackupWriterTest {
     }
 
     @Test
+    fun `import never brings the first launch back`() = runTest {
+        settings.update { it.copy(onboardingDone = true) }
+
+        writer.replaceAll(snapshot)
+
+        assertTrue(settings.settings.first().onboardingDone)
+    }
+
+    @Test
     fun `failure during apply leaves data unchanged`() = runTest {
         favorites.add(key("gmail"), DEFAULT_PROFILE_ID, Instant.EPOCH)
         val before = current()

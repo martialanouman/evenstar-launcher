@@ -69,6 +69,10 @@ import app.evenstar.launcher.ui.longpress.LongPressActions
 import app.evenstar.launcher.ui.longpress.LongPressSheet
 import app.evenstar.launcher.ui.longpress.LongPressUiState
 import app.evenstar.launcher.ui.notifications.QuickReplySheet
+import app.evenstar.launcher.ui.onboarding.OnboardingActions
+import app.evenstar.launcher.ui.onboarding.OnboardingScreen
+import app.evenstar.launcher.ui.onboarding.OnboardingStep
+import app.evenstar.launcher.ui.onboarding.OnboardingUiState
 import app.evenstar.launcher.ui.pause.PauseActions
 import app.evenstar.launcher.ui.pause.PauseOverlay
 import app.evenstar.launcher.ui.pause.PauseStep
@@ -315,6 +319,42 @@ class ScreenshotTest {
             Home(profileName = "Soir")
             ProfilesScreen(PROFILES, ProfilesActions({ _, _ -> }, {}, {}), initiallyEditing = 3)
         }
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp$DEVICE")
+    fun onboardingWelcome() = capture("onboarding_390x844_welcome") {
+        Onboarding(OnboardingStep.WELCOME)
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp$DEVICE")
+    fun onboardingRole() = capture("onboarding_390x844_role") {
+        Onboarding(OnboardingStep.HOME_ROLE)
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp$DEVICE")
+    fun onboardingFavorites() = capture("onboarding_390x844_favorites") {
+        Onboarding(OnboardingStep.FAVORITES)
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp$DEVICE")
+    fun onboardingReady() = capture("onboarding_390x844_ready") {
+        Onboarding(OnboardingStep.READY)
+    }
+
+    @Composable
+    private fun Onboarding(step: OnboardingStep) {
+        val apps = listOf(
+            "WhatsApp", "Gmail", "Cartes", "Notes", "Spotify",
+            "Photos", "YouTube", "Agenda", "Banque", "Horloge"
+        ).map { InstalledApp(AppKey("pkg.$it", "Main", UserProfileKind.PERSONAL), it) }
+        OnboardingScreen(
+            OnboardingUiState(step, apps, apps.take(3).map { it.key }),
+            OnboardingActions({}, {}, {}, {}, {}, {}, {})
+        )
     }
 
     @Test

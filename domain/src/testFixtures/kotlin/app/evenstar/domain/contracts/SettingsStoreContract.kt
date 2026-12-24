@@ -38,7 +38,8 @@ abstract class SettingsStoreContract {
             notificationPreviews = true,
             manualProfile = ManualProfileChoice(3, LocalDateTime.of(2026, 12, 21, 19, 0)),
             profilesAutomatic = false,
-            calendarOptIn = true
+            calendarOptIn = true,
+            onboardingDone = true
         )
 
         store.update { changed }

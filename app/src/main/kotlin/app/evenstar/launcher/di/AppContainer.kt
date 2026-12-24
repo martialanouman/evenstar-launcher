@@ -167,8 +167,9 @@ class AppContainer(context: Context) {
         )
     )
     val appShortcuts: AppShortcuts = LauncherAppsShortcuts(context)
+    val homeRole = RoleManagerHomeRole(context)
     val buildLongPressMenu =
-        BuildLongPressMenu(appShortcuts, RoleManagerHomeRole(context), favorites)
+        BuildLongPressMenu(appShortcuts, homeRole, favorites)
     val appUninstaller: AppUninstaller = IntentUninstaller(context)
     val appInfoOpener: AppInfoOpener = LauncherAppsInfoOpener(context)
     val crashLoopDetector = CrashLoopDetector(SharedPrefsCrashLog(context), clock)

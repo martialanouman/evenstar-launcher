@@ -34,6 +34,7 @@ class DataStoreSettingsStore(private val store: DataStore<Preferences>) : Settin
                 set(PAUSE_SCHEDULE, next.pauseSchedule.name)
                 set(NOTIFICATION_PREVIEWS, next.notificationPreviews)
                 set(PROFILES_AUTOMATIC, next.profilesAutomatic)
+                set(ONBOARDING_DONE, next.onboardingDone)
                 val manual = next.manualProfile
                 if (manual == null) {
                     remove(MANUAL_PROFILE_ID)
@@ -62,7 +63,9 @@ class DataStoreSettingsStore(private val store: DataStore<Preferences>) : Settin
             pauseSchedule = enumOr(this[PAUSE_SCHEDULE], defaults.pauseSchedule),
             notificationPreviews = this[NOTIFICATION_PREVIEWS] ?: defaults.notificationPreviews,
             manualProfile = manualProfile(),
-            profilesAutomatic = this[PROFILES_AUTOMATIC] ?: defaults.profilesAutomatic
+            profilesAutomatic = this[PROFILES_AUTOMATIC] ?: defaults.profilesAutomatic,
+            // Des réglages sans cette clé : Evenstar servait déjà avant le premier lancement.
+            onboardingDone = this[ONBOARDING_DONE] ?: asMap().isNotEmpty()
         )
     }
 
@@ -90,6 +93,7 @@ class DataStoreSettingsStore(private val store: DataStore<Preferences>) : Settin
         val PAUSE_SCHEDULE = stringPreferencesKey("pause_schedule")
         val NOTIFICATION_PREVIEWS = booleanPreferencesKey("notification_previews")
         val PROFILES_AUTOMATIC = booleanPreferencesKey("profiles_automatic")
+        val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val MANUAL_PROFILE_ID = longPreferencesKey("manual_profile_id")
 
         /** Début de la plage où le choix a été fait, en ISO-8601 local. */

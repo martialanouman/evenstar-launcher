@@ -31,6 +31,7 @@ class RoomBackupWriter(
             snapshot.pauseRules.forEach { pauseRules.set(it) }
             snapshot.keywords.forEach { keywords.save(it) }
         }
-        settings.update { snapshot.settings }
+        // Le premier lancement est un état de l'appareil, pas une donnée de la sauvegarde.
+        settings.update { snapshot.settings.copy(onboardingDone = it.onboardingDone) }
     }
 }

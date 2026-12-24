@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -50,6 +51,9 @@ import app.evenstar.launcher.ui.longpress.LongPressSheet
 import app.evenstar.launcher.ui.longpress.LongPressViewModel
 import app.evenstar.launcher.ui.notifications.QuickReplySheet
 import app.evenstar.launcher.ui.notifications.SummarySheet
+import app.evenstar.launcher.ui.onboarding.OnboardingActions
+import app.evenstar.launcher.ui.onboarding.OnboardingScreen
+import app.evenstar.launcher.ui.onboarding.OnboardingViewModel
 import app.evenstar.launcher.ui.pause.PauseActions
 import app.evenstar.launcher.ui.pause.PauseOverlay
 import app.evenstar.launcher.ui.pause.PauseRequester
@@ -158,6 +162,38 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val onboardingViewModel: OnboardingViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                OnboardingViewModel(
+                    container.settings,
+                    container.appCatalog,
+                    container.addFavorite,
+                    container.homeRole
+                )
+            }
+        }
+    }
+
+    private val roleRequest =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            onboardingViewModel.onRoleResult()
+        }
+
+    private val onboardingActions by lazy {
+        OnboardingActions(
+            onNext = onboardingViewModel::onNext,
+            onRequestRole = { roleRequest.launch(container.homeRole.requestIntent()) },
+            onHomeSettings = {
+                startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS))
+            },
+            onToggle = onboardingViewModel::onToggle,
+            onFavoritesDone = onboardingViewModel::onFavoritesDone,
+            onSkipFavorites = onboardingViewModel::onSkipFavorites,
+            onFinish = onboardingViewModel::onFinish
+        )
+    }
+
     private val backupViewModel: BackupViewModel by viewModels {
         viewModelFactory {
             initializer {
@@ -226,6 +262,11 @@ class MainActivity : ComponentActivity() {
                             safeMode = false
                         }
                     )
+                    return@EvenstarTheme
+                }
+                if (!settings.onboardingDone) {
+                    val onboarding by onboardingViewModel.state.collectAsStateWithLifecycle()
+                    OnboardingScreen(onboarding, onboardingActions)
                     return@EvenstarTheme
                 }
                 val home by homeViewModel.state.collectAsStateWithLifecycle()
@@ -478,6 +519,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         homeViewModel.onResume()
+        onboardingViewModel.onResume()
     }
 
     // Appui sur la touche Accueil alors que l'accueil est déjà affiché : on referme la surcouche.

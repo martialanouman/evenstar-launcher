@@ -35,5 +35,7 @@ data class Settings(
     /** « Changer selon l'horaire » ; sinon le choix manuel tient. */
     val profilesAutomatic: Boolean = true,
     /** Ligne d'agenda sous l'heure ; demande `READ_CALENDAR`. */
-    val calendarOptIn: Boolean = false
+    val calendarOptIn: Boolean = false,
+    /** Parcours du premier lancement terminé (état de l'appareil, jamais sauvegardé). */
+    val onboardingDone: Boolean = false
 )

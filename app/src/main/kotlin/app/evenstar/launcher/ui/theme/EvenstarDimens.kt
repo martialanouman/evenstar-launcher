@@ -178,4 +178,27 @@ object EvenstarDimens {
     val StatCorner = 18.dp
     val StatPadding = 14.dp
     val StatNumberSize = 30.sp
+
+    // Premier lancement (maquettes Onb1 à Onb4).
+    val OnboardingDotGap = 6.dp
+    val OnboardingDot = 12.dp
+    val OnboardingDotCurrent = 28.dp
+    val OnboardingDotHeight = 4.dp
+    val OnboardingTopHero = 120.dp
+    val OnboardingTop = 40.dp
+    val OnboardingKickerSize = 15.sp
+    val OnboardingKickerSpacing = 1.5.sp
+    val OnboardingHeroSize = 38.sp
+    val OnboardingHeroSpacing = (-1.2).sp
+    val OnboardingTitleSize = 28.sp
+    val OnboardingTitleSpacing = (-0.7).sp
+    val OnboardingReadySize = 34.sp
+    val OnboardingBodySize = 16.sp
+    val OnboardingHeroBodySize = 17.sp
+    const val ONBOARDING_TITLE_LINE_HEIGHT = 1.15f
+    const val ONBOARDING_BODY_LINE_HEIGHT = 1.5f
+    val OnboardingTextGap = 16.dp
+    val OnboardingSectionGap = 24.dp
+    val OnboardingTipPadding = 14.dp
+    val OnboardingTipTextSize = 14.sp
 }
