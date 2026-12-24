@@ -198,6 +198,38 @@
     <!-- Aperçus de notifications -->
     <string name="notification_preview">%1$s · %2$s</string>
     <string name="clear_notifications">Effacer les notifications de %1$s</string>
+    <plurals name="onboarding_step">
+        <item quantity="one">Étape %1$d sur %2$d</item>
+        <item quantity="many">Étape %1$d sur %2$d</item>
+        <item quantity="other">Étape %1$d sur %2$d</item>
+    </plurals>
+    <string name="onboarding_kicker">EVENSTAR</string>
+    <string name="onboarding_welcome_title">Un écran d\'accueil qui te laisse tranquille.</string>
+    <string name="onboarding_welcome_body">Tes apps favorites en liste, les plus utilisées en grand. Une recherche pour tout trouver. Une pause avant les apps qui t\'aspirent.</string>
+    <string name="onboarding_start">Commencer</string>
+    <string name="onboarding_role_title">Utiliser Evenstar comme écran d\'accueil</string>
+    <string name="onboarding_role_body">Android te demande de choisir. Tu pourras revenir à ton ancien écran d\'accueil à tout moment dans les réglages du téléphone.</string>
+    <string name="onboarding_role_choose">Choisir Evenstar</string>
+    <string name="onboarding_later">Plus tard</string>
+    <string name="onboarding_refused_title">Choisir l\'écran par défaut</string>
+    <string name="onboarding_refused_body">Android n\'a pas changé d\'écran d\'accueil. Tu peux choisir Evenstar dans les réglages du téléphone, ou continuer sans.</string>
+    <string name="onboarding_open_settings">Ouvrir les réglages</string>
+    <string name="onboarding_continue">Continuer</string>
+    <string name="onboarding_favorites_title">Choisis tes favoris</string>
+    <plurals name="onboarding_favorites_body">
+        <item quantity="one">%1$d sur %2$d possible. Ils grossiront selon ton usage.</item>
+        <item quantity="many">%1$d sur %2$d possibles. Ils grossiront selon ton usage.</item>
+        <item quantity="other">%1$d sur %2$d possibles. Ils grossiront selon ton usage.</item>
+    </plurals>
+    <string name="onboarding_skip">Passer</string>
+    <string name="onboarding_ready_title">C\'est prêt.</string>
+    <string name="onboarding_tip_longpress_title">Appui long sur un favori</string>
+    <string name="onboarding_tip_longpress">Ouvre le menu : retirer, infos, désinstaller.</string>
+    <string name="onboarding_tip_swipe_title">Glisse vers le haut</string>
+    <string name="onboarding_tip_swipe">Le tiroir et la recherche : apps, contacts, réglages.</string>
+    <string name="onboarding_tip_pause_title">Pause consciente</string>
+    <string name="onboarding_tip_pause">Une respiration avant les apps que tu choisis. À régler dans les réglages.</string>
+    <string name="onboarding_finish">Voir mon écran d\'accueil</string>
     <string name="backup">Sauvegarde</string>
     <string name="backup_summary">Exporter ou importer favoris, profils et réglages</string>
     <string name="backup_explanation">Favoris, profils, règles de pause, mots-clés et réglages, dans un fichier que tu choisis. Ni historique, ni compteurs, ni notifications, ni contacts.</string>

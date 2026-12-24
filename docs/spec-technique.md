@@ -300,7 +300,7 @@ JSON versionné (`schemaVersion: 1`) : réglages (sauf le choix manuel de profil
 
 Rappel des comportements validés dans les maquettes ; le « comment » est dans les ports et cas d'usage ci-dessus.
 
-- **Devenir le launcher** : premier lancement en 4 écrans, demande du rôle via `RoleManager.createRequestRoleIntent(ROLE_HOME)` ; refus → écran « Choisir l'écran par défaut » vers les réglages Android. `<queries>` sur `MAIN/LAUNCHER`, pas de `QUERY_ALL_PACKAGES`.
+- **Devenir le launcher** : premier lancement en 4 écrans, demande du rôle via `RoleManager.createRequestRoleIntent(ROLE_HOME)` ; refus → écran « Choisir l'écran par défaut » vers les réglages Android. Les 4 écrans : bienvenue, écran d'accueil (sauté si Evenstar l'est déjà), favoris (jusqu'à `FAVORITES_MAX`, « Passer »), « C'est prêt. ». L'agenda reste dans les réglages. `onboardingDone` est un état de l'appareil : jamais sauvegardé ni importé ; une installation qui a déjà des réglages le considère comme fait. `<queries>` sur `MAIN/LAUNCHER`, pas de `QUERY_ALL_PACKAGES`.
 - **Accueil** : favoris triés (plus utilisé en bas, près du pouce) et dimensionnés de 20 à 40 sp, capacité 5 à 10 calculée avec `BoxWithConstraints`, favoris en trop masqués (les moins utilisés), « Gérer les favoris » affiche « 5 / 7 », retrait annulable 5 s. Dock de 4 apps si ≥ 6 favoris visibles. Pas de rangée d'apps fréquentes : les apps hors favoris s'ouvrent par le tiroir ou la recherche. Agenda : prochain événement des 24 h si `READ_CALENDAR`.
 - **Appui long** : raccourcis de l'app (si Evenstar est l'accueil par défaut), puis favori, infos, désinstaller.
 - **Tiroir A-Z** : `LazyColumn` + `stickyHeader`, 5 récents en tête (masqués si vide), rampe de lettres avec bulle et vibration légère.

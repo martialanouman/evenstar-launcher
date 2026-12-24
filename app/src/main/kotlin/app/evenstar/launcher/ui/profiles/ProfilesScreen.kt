@@ -256,7 +256,7 @@ private fun ProfileEditor(
 
 /** Puce à cocher : contour d'accent quand elle est choisie. */
 @Composable
-private fun Toggle(
+internal fun Toggle(
     on: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
