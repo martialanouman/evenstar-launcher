@@ -76,6 +76,7 @@ class SettingsSheetTest {
                         onNotificationPreviews = { events += "previews $it" },
                         onOpenNotificationAccess = { events += "notification access" },
                         onOpenProfiles = { events += "profiles" },
+                        onOpenBackup = { events += "backup" },
                         onCalendarOptIn = {
                             events += "calendar $it"
                             calendarGranted
@@ -98,6 +99,7 @@ class SettingsSheetTest {
         compose.onNodeWithText("Écran d'accueil").performClick()
         compose.onNodeWithText("Recherche").performClick()
         compose.onNodeWithText("Profils").performScrollTo().performClick()
+        compose.onNodeWithText("Sauvegarde").performScrollTo().performClick()
         compose.onNodeWithText("Bien-être numérique").performScrollTo().performClick()
 
         assertEquals(
@@ -106,6 +108,7 @@ class SettingsSheetTest {
                 SettingsPage.HOME,
                 SettingsPage.SEARCH,
                 "profiles",
+                "backup",
                 "wellbeing"
             ),
             events

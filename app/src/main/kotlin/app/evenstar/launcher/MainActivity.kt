@@ -31,6 +31,9 @@ import app.evenstar.domain.settings.Settings
 import app.evenstar.domain.settings.ThemeMode
 import app.evenstar.domain.settings.WallpaperMode
 import app.evenstar.launcher.adapter.pause.PauseReminderReceiver
+import app.evenstar.launcher.ui.backup.BackupActions
+import app.evenstar.launcher.ui.backup.BackupSheet
+import app.evenstar.launcher.ui.backup.BackupViewModel
 import app.evenstar.launcher.ui.drawer.DrawerScreen
 import app.evenstar.launcher.ui.drawer.DrawerSearch
 import app.evenstar.launcher.ui.drawer.DrawerViewModel
@@ -151,6 +154,14 @@ class MainActivity : ComponentActivity() {
                     container.pauseRules,
                     container.pauseCounters
                 )
+            }
+        }
+    }
+
+    private val backupViewModel: BackupViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                BackupViewModel(container.exportBackup, container.planImport, container.applyImport)
             }
         }
     }
@@ -301,6 +312,10 @@ class MainActivity : ComponentActivity() {
                             ProfilesScreen(profiles, profilesActions)
                         }
                     }
+                    if (overlay == Overlay.Backup) {
+                        val backup by backupViewModel.status.collectAsStateWithLifecycle()
+                        BackupSheet(backup, backupActions)
+                    }
                     val longPress by longPressViewModel.state.collectAsStateWithLifecycle()
                     longPress?.let { LongPressSheet(it, longPressActions) }
                     val pause by pauseViewModel.state.collectAsStateWithLifecycle()
@@ -410,7 +425,22 @@ class MainActivity : ComponentActivity() {
             onOpenAccessibility = settingsViewModel::onOpenAccessibility,
             onNotificationPreviews = settingsViewModel::onNotificationPreviews,
             onOpenNotificationAccess = settingsViewModel::onOpenNotificationAccess,
-            onOpenProfiles = homeViewModel::onManageProfiles
+            onOpenProfiles = homeViewModel::onManageProfiles,
+            onOpenBackup = homeViewModel::onOpenBackup
+        )
+    }
+
+    private val backupActions by lazy {
+        BackupActions(
+            suggestedName = backupViewModel::suggestedName,
+            onExport = backupViewModel::onExport,
+            onImportFile = backupViewModel::onImportFile,
+            onConfirmImport = backupViewModel::onConfirmImport,
+            onCancelImport = backupViewModel::onDismiss,
+            onDismiss = {
+                backupViewModel.onDismiss()
+                homeViewModel.onCloseOverlay()
+            }
         )
     }
 

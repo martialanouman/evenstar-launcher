@@ -231,6 +231,8 @@ Toutes les constantes vivent dans un seul objet, `app.evenstar.domain.common.Eve
 | `CalendarSource` | `fun permission(): PermissionStatus`, `suspend fun events(from: Instant, within: Duration): List<CalendarEvent>` (le choix du prochain revient au cas d'usage `NextEvent`) | `CalendarContractSource` |
 | `PermissionStatus` | `fun isGranted(p: EvenstarPermission): Boolean` | `AndroidPermissionStatus` |
 | `BackupFile` | `suspend fun write(uri: String, content: String)`, `suspend fun read(uri: String): String` | `SafBackupFile` (Storage Access Framework) |
+| `BackupCodec` | `fun encode(s: BackupSnapshot): String`, `fun decode(json: String): DecodeResult` | `BackupJsonCodec` (`org.json` d'Android : aucune bibliothèque en plus) |
+| `BackupWriter` | `suspend fun replaceAll(s: BackupSnapshot)` | `RoomBackupWriter` (une transaction Room, puis les réglages DataStore) |
 | `CrashLog` | `fun crashes(): List<Instant>`, `fun append(t: Instant)`, `fun clear()` | `SharedPrefsCrashLog` (écrit de façon synchrone depuis le handler de plantage, donc pas DataStore) |
 
 ### 5.4 Cas d'usage et règles (entrants)
@@ -292,7 +294,7 @@ Thème (clair, sombre, système), accent (4 valeurs), fond (système, uni, « Vi
 
 ### 7.3 Fichier de sauvegarde
 
-JSON versionné (`schemaVersion: 1`) : réglages, favoris, profils, règles de pause, mots-clés. Exclut l'historique, les compteurs, les notifications et les contacts. Nom proposé `evenstar-AAAA-MM-JJ.json`. À l'import : version inconnue ou fichier illisible → refus avec message, rien n'est modifié ; app absente → ignorée et comptée dans la confirmation.
+JSON versionné (`schemaVersion: 1`) : réglages (sauf le choix manuel de profil), favoris, profils, règles de pause, mots-clés. Exclut l'historique, les compteurs, les notifications et les contacts. Nom proposé `evenstar-AAAA-MM-JJ.json`. À l'import : version inconnue ou fichier illisible → refus avec message, rien n'est modifié ; app absente → ignorée et comptée dans la confirmation.
 
 ## 8. Fonctions, écran par écran
 

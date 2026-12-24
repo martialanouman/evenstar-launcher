@@ -15,6 +15,9 @@ import app.evenstar.domain.apps.CleanUpUninstalledApp
 import app.evenstar.domain.apps.LaunchApp
 import app.evenstar.domain.apps.PackageCleaner
 import app.evenstar.domain.apps.PackageEvents
+import app.evenstar.domain.backup.ApplyImport
+import app.evenstar.domain.backup.ExportBackup
+import app.evenstar.domain.backup.PlanImport
 import app.evenstar.domain.calendar.CalendarSource
 import app.evenstar.domain.calendar.NextEvent
 import app.evenstar.domain.common.Clock
@@ -51,11 +54,14 @@ import app.evenstar.domain.search.settings.SystemSettingSearchProvider
 import app.evenstar.domain.settings.SettingsStore
 import app.evenstar.domain.usage.LaunchEventStore
 import app.evenstar.domain.usage.PurgeOldLaunchEvents
+import app.evenstar.launcher.adapter.backup.BackupJsonCodec
+import app.evenstar.launcher.adapter.backup.SafBackupFile
 import app.evenstar.launcher.adapter.notifications.ListenerNotificationFeed
 import app.evenstar.launcher.adapter.pause.ActivityPauseOverlayLauncher
 import app.evenstar.launcher.adapter.pause.AlarmPauseReminder
 import app.evenstar.launcher.adapter.persistence.datastore.DataStoreSettingsStore
 import app.evenstar.launcher.adapter.persistence.room.EvenstarDatabase
+import app.evenstar.launcher.adapter.persistence.room.RoomBackupWriter
 import app.evenstar.launcher.adapter.persistence.room.RoomFavoriteStore
 import app.evenstar.launcher.adapter.persistence.room.RoomKeywordStore
 import app.evenstar.launcher.adapter.persistence.room.RoomLaunchEventStore
@@ -166,6 +172,21 @@ class AppContainer(context: Context) {
     val appUninstaller: AppUninstaller = IntentUninstaller(context)
     val appInfoOpener: AppInfoOpener = LauncherAppsInfoOpener(context)
     val crashLoopDetector = CrashLoopDetector(SharedPrefsCrashLog(context), clock)
+    private val backupCodec = BackupJsonCodec()
+    private val backupFile = SafBackupFile(context, Dispatchers.IO)
+    val exportBackup = ExportBackup(
+        settings,
+        profiles,
+        favorites,
+        pauseRules,
+        keywords,
+        backupCodec,
+        backupFile,
+        clock
+    )
+    val planImport = PlanImport(backupFile, backupCodec, appCatalog)
+    val applyImport =
+        ApplyImport(RoomBackupWriter(db, profiles, favorites, pauseRules, keywords, settings))
 
     private companion object {
         const val SETTINGS_FILE = "settings"

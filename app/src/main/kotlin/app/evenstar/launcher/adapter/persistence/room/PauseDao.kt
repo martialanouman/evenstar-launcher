@@ -17,6 +17,9 @@ interface PauseDao {
     @Query("DELETE FROM pause_rule WHERE package = :pkg")
     suspend fun deleteRules(pkg: String)
 
+    @Query("DELETE FROM pause_rule")
+    suspend fun deleteAllRules()
+
     @Insert
     suspend fun insertEvent(event: PauseEventEntity)
 

@@ -26,4 +26,7 @@ sealed interface Overlay {
 
     /** Liste des profils et leur modification. */
     data object ProfileManager : Overlay
+
+    /** Export et import d'une sauvegarde. */
+    data object Backup : Overlay
 }
