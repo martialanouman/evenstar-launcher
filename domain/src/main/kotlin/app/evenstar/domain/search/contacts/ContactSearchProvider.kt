@@ -26,7 +26,8 @@ class ContactSearchProvider(
         if (!settings.settings.first().contactsOptIn) return emptyList()
         if (source.permission() != PermissionStatus.GRANTED) return emptyList()
         val contacts = loaded ?: source.loadAll().also { loaded = it }
-        return contacts.mapNotNull { contact ->
+        // Un même contact synchronisé par deux comptes n'apparaît qu'une fois.
+        return contacts.distinctBy { it.name to it.phone }.mapNotNull { contact ->
             FuzzyMatcher.score(query, contact.name)?.let { ContactResult(contact, it) }
         }
     }

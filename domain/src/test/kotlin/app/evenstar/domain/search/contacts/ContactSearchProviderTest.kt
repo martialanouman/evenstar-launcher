@@ -25,6 +25,17 @@ class ContactSearchProviderTest {
     }
 
     @Test
+    fun `same name and number from two accounts shows once`() = runTest {
+        val copy = awa.copy(id = 3)
+        val provider = ContactSearchProvider(
+            FakeContactsSource(listOf(awa, copy)),
+            InMemorySettingsStore(Settings(contactsOptIn = true))
+        )
+
+        assertEquals(listOf(awa), provider.search("awa").map { (it as ContactResult).contact })
+    }
+
+    @Test
     fun `provider loads contacts once per search session`() = runTest {
         val provider = provider()
 

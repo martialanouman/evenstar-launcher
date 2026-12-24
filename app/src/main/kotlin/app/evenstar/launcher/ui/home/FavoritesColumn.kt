@@ -151,7 +151,9 @@ private fun PreviewLine(preview: NotificationPreview, onClick: () -> Unit) {
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
                 val overlap = EvenstarDimens.PreviewOverlap.roundToPx()
-                layout(placeable.width, placeable.height - overlap) { placeable.place(0, -overlap) }
+                // Accueil écrasé (panneau emoji du clavier) : jamais de hauteur négative.
+                val height = (placeable.height - overlap).coerceAtLeast(0)
+                layout(placeable.width, height) { placeable.place(0, -overlap) }
             }
             .widthIn(max = EvenstarDimens.PreviewMaxWidth)
             .heightIn(min = EvenstarDimens.ChipHeight)

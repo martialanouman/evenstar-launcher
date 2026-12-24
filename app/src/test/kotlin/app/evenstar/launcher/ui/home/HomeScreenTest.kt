@@ -1,5 +1,8 @@
 package app.evenstar.launcher.ui.home
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -8,6 +11,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
 import app.evenstar.domain.apps.InstalledApp
 import app.evenstar.domain.calendar.EventDay
 import app.evenstar.domain.calendar.NextEventLine
@@ -101,6 +105,18 @@ class HomeScreenTest {
         compose.onNodeWithContentDescription("Effacer les notifications de WhatsApp").performClick()
 
         assertEquals(listOf("show pkg.WhatsApp", "clear pkg.WhatsApp"), notified)
+    }
+
+    /** Le panneau emoji de GBoard écrase l'accueil derrière la réponse rapide. */
+    @Test
+    fun `preview survives a home squeezed to no height`() {
+        compose.setContent {
+            EvenstarTheme(dark = true) {
+                Box(Modifier.height(0.dp)) { HomeScreen(withPreview(), false, actions) }
+            }
+        }
+
+        compose.waitForIdle()
     }
 
     @Test
