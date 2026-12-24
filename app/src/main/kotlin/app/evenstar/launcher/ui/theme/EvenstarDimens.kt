@@ -92,13 +92,7 @@ object EvenstarDimens {
     val DockPadding = 8.dp
     val DockWideGap = 48.dp
     val WideWidth = 500.dp
-    val FrequentTop = 14.dp
-    val FrequentGap = 8.dp
     val ChipHeight = 44.dp
-    val ChipStart = 16.dp
-    val ChipTextSize = 15.sp
-    val TrendingIcon = 18.dp
-    val PlusIcon = 16.dp
     val DashedBorder = 1.dp
     val DashLength = 4.dp
     const val LINE_ALPHA = 0.25f

@@ -42,7 +42,6 @@ class NotificationPreviewsTest {
             SizedFavorite(InstalledApp(gmail, "Gmail"), 1, 20f)
         ),
         0,
-        emptyList(),
         null
     )
 

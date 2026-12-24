@@ -20,12 +20,12 @@ class ComputeHomeLayoutTest {
 
     private fun favorite(app: InstalledApp) = Favorite(app.key, 1, Instant.EPOCH)
 
-    // 360 dp à l'échelle 1 : 240 dp pour les favoris, capacité 5, pas de place pour le dock.
+    // 300 dp à l'échelle 1 : 238 dp pour les favoris, capacité 5, pas de place pour le dock.
     private fun input(
         installed: List<InstalledApp>,
         favorites: List<InstalledApp>,
         scores: UsageScores,
-        height: Float = 360f
+        height: Float = 300f
     ) = HomeInput(
         installed,
         favorites.map(::favorite),
@@ -50,7 +50,7 @@ class ComputeHomeLayoutTest {
     @Test
     fun `preview lines take their height before the dock is placed`() {
         val apps = (1..7).map(::app)
-        val height = EvenstarRules.FREQUENT_ROW_HEIGHT_DP + EvenstarRules.ALL_APPS_ROW_HEIGHT_DP +
+        val height = EvenstarRules.ALL_APPS_ROW_HEIGHT_DP +
             EvenstarRules.DOCK_ROW_HEIGHT_DP + 6 * EvenstarRules.FAVORITE_ROW_HEIGHT_DP
         val scores = UsageScores(emptyMap())
 
@@ -75,23 +75,12 @@ class ComputeHomeLayoutTest {
     @Test
     fun `dock takes its row only when 6 favorites still fit`() {
         val apps = (1..9).map(::app)
-        // 674 - 120 = 554 dp pour les favoris ; avec le dock 488 dp → 10 rangs : dock affiché.
+        // 674 - 62 = 612 dp pour les favoris ; avec le dock 546 dp → 10 rangs : dock affiché.
         val tall = compute(input(apps, apps.drop(1), UsageScores(emptyMap()), height = 674f))
-        // 400 - 120 = 280 dp → 5 rangs ; avec le dock 214 dp → 4 : dock masqué.
-        val short = compute(input(apps, apps.drop(1), UsageScores(emptyMap()), height = 400f))
+        // 340 - 62 = 278 dp → 5 rangs ; avec le dock 212 dp → 4 : dock masqué.
+        val short = compute(input(apps, apps.drop(1), UsageScores(emptyMap()), height = 340f))
 
         assertEquals(listOf(DockApp(DockRole.PHONE, app(1))), tall.dock)
         assertEquals(null, short.dock)
-    }
-
-    @Test
-    fun `hidden dock apps become eligible for frequent`() {
-        val apps = (1..3).map(::app)
-        val scores = UsageScores(mapOf(app(1).key to 4))
-
-        val layout = compute(input(apps, emptyList(), scores))
-
-        assertEquals(null, layout.dock)
-        assertEquals(listOf(app(1)), layout.frequent)
     }
 }

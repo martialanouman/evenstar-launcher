@@ -39,8 +39,6 @@ class HomeScreenTest {
     private val removed = mutableListOf<AppKey>()
     private var managed = 0
     private val docked = mutableListOf<AppKey>()
-    private val frequent = mutableListOf<AppKey>()
-    private val promoted = mutableListOf<AppKey>()
     private val pressed = mutableListOf<String>()
     private val notified = mutableListOf<String>()
 
@@ -55,8 +53,6 @@ class HomeScreenTest {
         onRemoveFavorite = { removed += it },
         onFavoritesArea = { _, _ -> },
         onDockClick = { docked += it },
-        onFrequentClick = { frequent += it },
-        onAddFavorite = { promoted += it },
         onLongPress = { pressed += it.label },
         onShowNotification = { notified += "show ${it.packageName}" },
         onShowSummary = { notified += "summary" },
@@ -246,39 +242,22 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `dock and frequent apps report their key`() {
+    fun `dock apps report their key`() {
         val phone = app("Téléphone")
-        val notes = app("Notes")
-        show(
-            HomeUiState(
-                LocalTime.NOON,
-                frequent = listOf(notes),
-                dock = listOf(DockApp(DockRole.PHONE, phone))
-            )
-        )
+        show(HomeUiState(LocalTime.NOON, dock = listOf(DockApp(DockRole.PHONE, phone))))
 
         compose.onNodeWithContentDescription("Téléphone").performClick()
-        compose.onNodeWithText("Notes").performClick()
-        compose.onNodeWithContentDescription("Ajouter Notes aux favoris").performClick()
 
         assertEquals(listOf(phone.key), docked)
-        assertEquals(listOf(notes.key), frequent)
-        assertEquals(listOf(notes.key), promoted)
     }
 
     @Test
-    fun `long press on favorite, frequent and dock reports the app`() {
-        show(
-            withFavorites(1).copy(
-                frequent = listOf(app("Notes")),
-                dock = listOf(DockApp(DockRole.PHONE, app("Téléphone")))
-            )
-        )
+    fun `long press on favorite and dock reports the app`() {
+        show(withFavorites(1).copy(dock = listOf(DockApp(DockRole.PHONE, app("Téléphone")))))
 
         compose.onNodeWithText("App 1").performTouchInput { longClick() }
-        compose.onNodeWithText("Notes").performTouchInput { longClick() }
         compose.onNodeWithContentDescription("Téléphone").performTouchInput { longClick() }
 
-        assertEquals(listOf("App 1", "Notes", "Téléphone"), pressed)
+        assertEquals(listOf("App 1", "Téléphone"), pressed)
     }
 }

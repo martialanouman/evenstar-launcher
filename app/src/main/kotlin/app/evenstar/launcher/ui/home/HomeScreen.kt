@@ -37,10 +37,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -74,8 +78,6 @@ data class HomeActions(
     /** Hauteur (dp) sous l'heure et échelle du texte. */
     val onFavoritesArea: (Float, Float) -> Unit,
     val onDockClick: (AppKey) -> Unit,
-    val onFrequentClick: (AppKey) -> Unit,
-    val onAddFavorite: (AppKey) -> Unit,
     val onLongPress: (InstalledApp) -> Unit,
     val onShowNotification: (AppKey) -> Unit = {},
     val onShowSummary: () -> Unit = {},
@@ -146,7 +148,7 @@ fun HomeScreen(
                 state.profileName?.let { ProfileChip(it, actions.onShowProfiles) }
                 state.summary?.let { SummaryChip(it, actions.onShowSummary) }
             }
-            // Zone mesurée : favoris, fréquentes, « Toutes les apps » et dock. Les rangées fixes ont
+            // Zone mesurée : favoris, « Toutes les apps » et dock. Les rangées fixes ont
             // les hauteurs d'EvenstarRules, que le domaine retire pour compter les favoris.
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val height = maxHeight.value
@@ -163,12 +165,6 @@ fun HomeScreen(
                         previews = state.previews,
                         onShowNotification = actions.onShowNotification,
                         onDismissNotifications = actions.onDismissNotifications
-                    )
-                    FrequentRow(
-                        state.frequent,
-                        actions.onFrequentClick,
-                        actions.onLongPress,
-                        actions.onAddFavorite
                     )
                     AllAppsButton(
                         actions.onOpenDrawer,
@@ -331,6 +327,19 @@ private fun Clock(
                 shadowColor.copy(alpha = EvenstarDimens.TEXT_SHADOW_ALPHA),
                 blurRadius = shadowBlur
             )
+        )
+    )
+}
+
+/** Contour en tirets de la pastille du résumé. */
+private fun Modifier.dashedPill(line: Color) = drawBehind {
+    val dash = EvenstarDimens.DashLength.toPx()
+    drawRoundRect(
+        line,
+        cornerRadius = CornerRadius(size.height / 2),
+        style = Stroke(
+            EvenstarDimens.DashedBorder.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))
         )
     )
 }
