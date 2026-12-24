@@ -17,6 +17,9 @@ interface SearchDao {
     @Query("DELETE FROM search_keyword WHERE keyword = :keyword")
     suspend fun deleteKeyword(keyword: String)
 
+    @Query("DELETE FROM search_keyword")
+    suspend fun deleteAllKeywords()
+
     @Query(
         "INSERT INTO search_history (text, at) VALUES (:text, :at) " +
             "ON CONFLICT(text) DO UPDATE SET at = excluded.at"

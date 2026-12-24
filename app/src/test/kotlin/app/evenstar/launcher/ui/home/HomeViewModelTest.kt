@@ -199,6 +199,9 @@ class HomeViewModelTest {
 
         vm.onManageProfiles()
         assertEquals(Overlay.ProfileManager, vm.overlay.value)
+
+        vm.onOpenBackup()
+        assertEquals(Overlay.Backup, vm.overlay.value)
     }
 
     @Test

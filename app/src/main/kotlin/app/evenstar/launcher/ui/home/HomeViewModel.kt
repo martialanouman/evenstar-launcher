@@ -177,6 +177,10 @@ class HomeViewModel(
         _overlay.value = Overlay.ProfileManager
     }
 
+    fun onOpenBackup() {
+        _overlay.value = Overlay.Backup
+    }
+
     fun onCloseOverlay() {
         _overlay.value = Overlay.None
     }

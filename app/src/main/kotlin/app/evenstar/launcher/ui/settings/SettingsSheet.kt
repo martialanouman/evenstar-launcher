@@ -117,6 +117,7 @@ data class SettingsActions(
     val onNotificationPreviews: (Boolean) -> Unit = {},
     val onOpenNotificationAccess: () -> Unit = {},
     val onOpenProfiles: () -> Unit = {},
+    val onOpenBackup: () -> Unit = {},
     /** false : l'autorisation Android manque, la feuille la demande. */
     val onCalendarOptIn: (Boolean) -> Boolean = { true },
     val onCalendarPermission: (Boolean) -> Unit = {}
@@ -183,6 +184,11 @@ private fun PageList(pauseSummary: String, profilesSummary: String, actions: Set
         )
     }
     LinkRow(stringResource(R.string.profiles), profilesSummary, actions.onOpenProfiles)
+    LinkRow(
+        stringResource(R.string.backup),
+        stringResource(R.string.backup_summary),
+        actions.onOpenBackup
+    )
     LinkRow(
         stringResource(R.string.digital_wellbeing),
         stringResource(R.string.digital_wellbeing_summary),

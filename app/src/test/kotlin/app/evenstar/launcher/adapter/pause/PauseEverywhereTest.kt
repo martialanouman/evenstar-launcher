@@ -1,5 +1,6 @@
 package app.evenstar.launcher.adapter.pause
 
+import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
@@ -69,13 +70,15 @@ class PauseEverywhereTest {
 
     @Test
     fun `main activity opens the pending pause once`() {
+        // Cercle de respiration fixe : animé, il dessine sans fin et sature la mémoire des tests.
+        Settings.Global.putFloat(app.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         container.pauseOverlay.show(Interception(facebook, Duration.ofSeconds(5)))
 
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-
-        val vm = ViewModelProvider(activity)[PauseViewModel::class.java]
-        assertEquals(facebook, eventually { vm.state.value }?.key)
-        assertNull(container.pauseOverlay.take())
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val vm = ViewModelProvider(controller.get())[PauseViewModel::class.java]
+            assertEquals(facebook, eventually { vm.state.value }?.key)
+            assertNull(container.pauseOverlay.take())
+        }
     }
 
     private companion object {

@@ -57,6 +57,9 @@ import app.evenstar.domain.settings.Accent
 import app.evenstar.domain.settings.Settings
 import app.evenstar.domain.settings.WallpaperMode
 import app.evenstar.domain.usage.UsageScores
+import app.evenstar.launcher.ui.backup.BackupActions
+import app.evenstar.launcher.ui.backup.BackupSheet
+import app.evenstar.launcher.ui.backup.BackupStatus
 import app.evenstar.launcher.ui.drawer.DrawerScreen
 import app.evenstar.launcher.ui.drawer.DrawerSearch
 import app.evenstar.launcher.ui.home.HomeActions
@@ -311,6 +314,18 @@ class ScreenshotTest {
         Box(Modifier.fillMaxSize()) {
             Home(profileName = "Soir")
             ProfilesScreen(PROFILES, ProfilesActions({ _, _ -> }, {}, {}), initiallyEditing = 3)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp$DEVICE")
+    fun backup() = capture("backup_390x844_imported") {
+        Box(Modifier.fillMaxSize()) {
+            Home(profileName = "Tous les jours")
+            BackupSheet(
+                BackupStatus.Imported(missingApps = 2),
+                BackupActions({ "evenstar-2026-12-21.json" }, {}, {}, {}, {}, {})
+            )
         }
     }
 

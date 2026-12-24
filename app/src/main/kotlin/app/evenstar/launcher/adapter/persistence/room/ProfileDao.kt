@@ -16,4 +16,8 @@ interface ProfileDao {
 
     @Query("DELETE FROM favorite_profile WHERE id = :id")
     suspend fun delete(id: Long)
+
+    /** Emporte aussi tous les favoris (clé étrangère en cascade). */
+    @Query("DELETE FROM favorite_profile")
+    suspend fun deleteAll()
 }
