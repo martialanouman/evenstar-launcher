@@ -19,9 +19,9 @@ adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.H
 
 | Mesure | TotalTime |
 |---|---|
-| 1 | |
-| 2 | |
-| 3 | |
+| 1 | 57 ms (HOT, S24 Ultra, APK release) |
+| 2 | 61 ms (HOT) |
+| 3 | 39 ms (HOT) |
 
 ## Parcours
 
